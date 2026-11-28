@@ -84,3 +84,12 @@ O sistema SHALL calcular em `calculateTripListSummary` (`shared/utils/telematics
 
 - **WHEN** são exibidas as 5 viagens de Setembro/2026 somando `3.755 km`, `1.552,7 L` de diesel, `R$ 7.453,00` de diesel e `R$ 982,00` de pedágio
 - **THEN** `calculateTripListSummary` e o rodapé exibem `3.755 km`, `2,42 km/L`, `R$ 7.453,00`, `R$ 982,00` e custo ponderado por km correspondente (`R$ 2,25`), retornando zeros quando a lista estiver vazia
+
+### Requirement: Viagens responsivas em cards mobile, overlay adaptativo e operação offline (RN-RESP-TRIP-01)
+
+A página `/trips` e seus componentes SHALL adaptar filtros, listagem e modais para viewports mobile (`< 768px`) utilizando `TripMobileCard.vue` em `md:hidden`, tabela desktop em `hidden md:block` e `<AppResponsiveOverlay>` em `TripFormModal.vue` e `TripDeleteModal.vue`. O composable `useTrips.ts` MUST persistir `readCache` em IndexedDB, aplicar overlay de itens pendentes/erro/conflito da outbox (`ItemSyncBadge`) e enfileirar criações, edições e exclusões quando `!isOnline` ou em falha de rede.
+
+#### Scenario: Cadastro e visualização de viagens em mobile e offline
+
+- **WHEN** o motorista acessa `/trips` em viewport mobile (`375px`) ou registra/edita uma viagem offline
+- **THEN** a barra de filtros e os cards empilham sem overflow horizontal, os modais abrem como Bottom Sheet em `< 768px`, e a viagem pendente é exibida com `<ItemSyncBadge>` aguardando sincronização

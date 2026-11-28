@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { TripDto } from '#shared/schemas/trip.schema'
+import AppResponsiveOverlay from '../layout/AppResponsiveOverlay.vue'
 
 const open = defineModel<boolean>('open', { default: false })
 
@@ -19,52 +20,44 @@ const emit = defineEmits<{
   confirm: []
   cancel: []
 }>()
-
-const deleteModalUi = {
-  overlay: 'bg-black/80 backdrop-blur-xs',
-  content:
-    'border border-highway-red/60 bg-asphalt-surface max-w-md divide-y divide-asphalt-border',
-  header: 'bg-asphalt-bg px-6 py-4',
-  title: 'font-display text-lg font-bold tracking-wide text-white uppercase',
-  description: 'font-mono text-xs text-highway-muted',
-  body: 'p-6',
-  footer: 'justify-end gap-3 px-6 py-4',
-}
 </script>
 
 <template>
-  <UModal
+  <AppResponsiveOverlay
     v-model:open="open"
     title="Excluir Viagem"
     description="Esta ação também removerá os lançamentos de diesel e pedágio vinculados."
     :portal="portal"
-    :ui="deleteModalUi"
+    max-width-class="max-w-md"
+    accent-border-class="border border-highway-red/60"
   >
-    <template #body>
-      <p v-if="trip" data-testid="delete-trip-confirm-text" class="text-sm text-highway-fg">
-        Confirma a exclusão da viagem
-        <strong class="text-white">{{ trip.origin }} → {{ trip.destination }}</strong
-        >?
-      </p>
-    </template>
+    <p v-if="trip" data-testid="delete-trip-confirm-text" class="text-sm text-highway-fg">
+      Confirma a exclusão da viagem
+      <strong class="text-white">{{ trip.origin }} → {{ trip.destination }}</strong
+      >?
+    </p>
 
     <template #footer>
-      <UButton
-        type="button"
-        label="Cancelar"
-        color="neutral"
-        variant="outline"
-        data-testid="cancel-delete-trip-btn"
-        @click="emit('cancel')"
-      />
-      <UButton
-        type="button"
-        label="Confirmar Exclusão"
-        color="error"
-        :loading="deleting"
-        data-testid="confirm-delete-trip-btn"
-        @click="emit('confirm')"
-      />
+      <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
+        <UButton
+          type="button"
+          label="Cancelar"
+          color="neutral"
+          variant="outline"
+          data-testid="cancel-delete-trip-btn"
+          class="min-h-11 w-full justify-center sm:min-h-9 sm:w-auto"
+          @click="emit('cancel')"
+        />
+        <UButton
+          type="button"
+          label="Confirmar Exclusão"
+          color="error"
+          :loading="deleting"
+          data-testid="confirm-delete-trip-btn"
+          class="min-h-11 w-full justify-center sm:min-h-9 sm:w-auto"
+          @click="emit('confirm')"
+        />
+      </div>
     </template>
-  </UModal>
+  </AppResponsiveOverlay>
 </template>

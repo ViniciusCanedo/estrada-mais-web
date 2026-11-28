@@ -1,5 +1,14 @@
 import type { NuxtError } from '#app'
-import { computed, getCurrentInstance, onServerPrefetch, type ComputedRef, type Ref } from 'vue'
+import {
+  computed,
+  getCurrentInstance,
+  onMounted,
+  onServerPrefetch,
+  ref,
+  watch,
+  type ComputedRef,
+  type Ref,
+} from 'vue'
 import type {
   TripDto,
   TripListResponse,
@@ -9,12 +18,23 @@ import type {
   TripSortDirection,
   TripSortField,
 } from '#shared/schemas/trip.schema'
-import type { ApiItemResponse, ApiSuccessResponse } from '#shared/types/domain'
+import {
+  buildTripListSummaryFromRecords,
+  executeCreateTrip,
+  executeDeleteTrip,
+  executeUpdateTrip,
+  overlayTripsWithOutbox,
+  type TripRecord,
+} from '../utils/trips-offline'
 import { useApiFetch } from './useApiFetch'
+import { useAuthSession } from './useAuthSession'
 import { useCompetencePeriod } from './useCompetencePeriod'
 import { DASHBOARD_CACHE_KEY, DASHBOARD_DIRTY_STATE_KEY } from './useDashboard'
 import { EXPENSES_CACHE_KEY, EXPENSES_DIRTY_STATE_KEY } from './useExpenses'
 import { useGlobalModals } from './useGlobalModals'
+import { useNetworkStatus } from './useNetworkStatus'
+import { useOfflineOutbox } from './useOfflineOutbox'
+import { useOfflineStorage } from './useOfflineStorage'
 import { useTelemetrySync } from './useTelemetrySync'
 
 export const TRIPS_LIST_CACHE_KEY = 'trips-list'
@@ -36,11 +56,11 @@ export interface TripModalController {
   closeTripModal: () => void
   createTrip: (payload: TripPayloadInput) => Promise<TripDto>
   updateTrip: (tripId: number, payload: TripPayloadInput) => Promise<TripDto>
-  deleteTrip: (tripId: number) => Promise<void>
+  deleteTrip: (tripId: number, expectedUpdatedAt?: string) => Promise<void>
 }
 
 export interface TripsPageState extends TripModalController {
-  trips: ComputedRef<TripDto[]>
+  trips: ComputedRef<TripRecord[]>
   totalCount: ComputedRef<number>
   availableStates: ComputedRef<string[]>
   summary: ComputedRef<TripListSummaryDto>
@@ -73,62 +93,51 @@ async function refreshTripsAndTelemetry(refreshSync: () => Promise<void>): Promi
 }
 
 /**
- * Controla o estado compartilhado de abertura, edição e mutações do modal global de Viagens sem disparar fetch de listagem.
+ * Controla o estado compartilhado de abertura, edição e mutações do modal global de Viagens.
  */
 export function useTripModalState(): TripModalController {
   const { isTripModalOpen, openTripModal, closeModals } = useGlobalModals()
   const { refreshSync } = useTelemetrySync()
+  const auth = useAuthSession()
+  const network = useNetworkStatus()
   const editingTrip = useState<TripDto | null>('estrada-editing-trip', () => null)
-
-  function openCreateTripModal(): void {
-    editingTrip.value = null
-    openTripModal()
-  }
-
-  function openEditTripModal(trip: TripDto): void {
-    editingTrip.value = trip
-    openTripModal()
-  }
-
-  function closeTripModal(): void {
-    editingTrip.value = null
-    closeModals()
-  }
-
-  async function createTrip(payload: TripPayloadInput): Promise<TripDto> {
-    const response = await $fetch<ApiItemResponse<TripDto>>('/api/trips', {
-      method: 'POST',
-      body: payload,
-    })
-    await refreshTripsAndTelemetry(refreshSync)
-    return response.data
-  }
-
-  async function updateTrip(tripId: number, payload: TripPayloadInput): Promise<TripDto> {
-    const response = await $fetch<ApiItemResponse<TripDto>>(`/api/trips/${tripId}`, {
-      method: 'PUT',
-      body: payload,
-    })
-    await refreshTripsAndTelemetry(refreshSync)
-    return response.data
-  }
-
-  async function deleteTrip(tripId: number): Promise<void> {
-    await $fetch<ApiSuccessResponse>(`/api/trips/${tripId}`, {
-      method: 'DELETE',
-    })
-    await refreshTripsAndTelemetry(refreshSync)
-  }
+  const refresh = (): Promise<void> => refreshTripsAndTelemetry(refreshSync)
 
   return {
     isTripModalOpen,
     editingTrip,
-    openCreateTripModal,
-    openEditTripModal,
-    closeTripModal,
-    createTrip,
-    updateTrip,
-    deleteTrip,
+    openCreateTripModal: () => {
+      editingTrip.value = null
+      openTripModal()
+    },
+    openEditTripModal: (trip: TripDto) => {
+      editingTrip.value = trip
+      openTripModal()
+    },
+    closeTripModal: () => {
+      editingTrip.value = null
+      closeModals()
+    },
+    createTrip: (payload) =>
+      executeCreateTrip(payload, {
+        isOnline: network.isOnline.value,
+        ...(auth.user.value?.id !== undefined ? { driverId: auth.user.value.id } : {}),
+        refresh,
+      }),
+    updateTrip: (tripId, payload) =>
+      executeUpdateTrip(tripId, payload, {
+        isOnline: network.isOnline.value,
+        ...(auth.user.value?.id !== undefined ? { driverId: auth.user.value.id } : {}),
+        expectedUpdatedAt: editingTrip.value?.updatedAt ?? null,
+        refresh,
+      }),
+    deleteTrip: (tripId, expectedUpdatedAt) =>
+      executeDeleteTrip(tripId, {
+        isOnline: network.isOnline.value,
+        ...(auth.user.value?.id !== undefined ? { driverId: auth.user.value.id } : {}),
+        ...(expectedUpdatedAt !== undefined ? { expectedUpdatedAt } : {}),
+        refresh,
+      }),
   }
 }
 
@@ -163,53 +172,98 @@ export function resetTripsFilterState(): void {
   filters.sortDir.value = 'desc'
 }
 
+function attachTripsLifecycle(
+  tripsAsyncData: ReturnType<typeof useApiFetch<TripListResponse>>,
+  cachedFallback: Ref<TripListResponse | null>,
+  scopeRef: ComputedRef<string>,
+): void {
+  const auth = useAuthSession()
+  const storage = useOfflineStorage()
+  const outbox = useOfflineOutbox()
+
+  if (import.meta.client) {
+    watch(
+      () => tripsAsyncData.data.value,
+      (payload) => {
+        const driverId = auth.user.value?.id
+        if (payload && driverId) {
+          void storage.setReadCache(driverId, 'trips', scopeRef.value, payload)
+        }
+      },
+      { immediate: true },
+    )
+  }
+  if (!getCurrentInstance()) {
+    return
+  }
+  onServerPrefetch(async () => {
+    await tripsAsyncData
+  })
+  onMounted(async () => {
+    const driverId = auth.user.value?.id
+    if (!driverId) {
+      return
+    }
+    const cached = await storage.getReadCache<TripListResponse>(driverId, 'trips', scopeRef.value)
+    if (cached) {
+      cachedFallback.value = cached.payload
+    }
+    await outbox.loadForDriver(driverId)
+  })
+}
+
 /**
- * Gerencia listagem SSR reativa, filtros, ordenação e mutações da página de Viagens.
+ * Gerencia listagem SSR reativa, cache offline, filtros, ordenação e mutações da página de Viagens.
  */
 export function useTrips(): TripsPageState {
   const { selectedMonth } = useCompetencePeriod()
-  const modalController = useTripModalState()
+  const auth = useAuthSession()
+  const outbox = useOfflineOutbox()
   const filters = useTripsFilterRefs()
-  const queryParams = computed(() => buildTripsQueryParams(selectedMonth.value, filters))
+  const cachedFallback = ref<TripListResponse | null>(null)
+  const scopeRef = computed(() => `${selectedMonth.value}:${filters.period.value}`)
   const tripsAsyncData = useApiFetch<TripListResponse>('/trips', {
     key: TRIPS_LIST_CACHE_KEY,
-    query: queryParams,
+    query: computed(() => buildTripsQueryParams(selectedMonth.value, filters)),
   })
 
-  if (getCurrentInstance()) {
-    onServerPrefetch(async () => {
-      await tripsAsyncData
-    })
-  }
+  attachTripsLifecycle(tripsAsyncData, cachedFallback, scopeRef)
 
-  function toggleSort(column: TripSortField): void {
-    if (filters.sortBy.value === column) {
-      filters.sortDir.value = filters.sortDir.value === 'asc' ? 'desc' : 'asc'
-      return
-    }
-    filters.sortBy.value = column
-    filters.sortDir.value = column === 'route' ? 'asc' : 'desc'
-  }
-
-  function resetFilters(): void {
-    filters.period.value = 'month'
-    filters.search.value = ''
-    filters.selectedState.value = 'TODOS'
-    filters.sortBy.value = 'tripDate'
-    filters.sortDir.value = 'desc'
-  }
+  const effectiveResponse = computed(
+    () => tripsAsyncData.data.value ?? cachedFallback.value ?? null,
+  )
+  const overlaidTrips = computed(() =>
+    overlayTripsWithOutbox(
+      effectiveResponse.value?.data ?? [],
+      outbox.items.value,
+      auth.user.value?.id ?? 0,
+    ),
+  )
 
   return {
-    ...modalController,
-    trips: computed(() => tripsAsyncData.data.value?.data ?? []),
-    totalCount: computed(() => tripsAsyncData.data.value?.meta.totalCount ?? 0),
-    availableStates: computed(() => tripsAsyncData.data.value?.meta.availableStates ?? []),
-    summary: computed(() => tripsAsyncData.data.value?.meta.summary ?? EMPTY_SUMMARY),
-    pending: computed(() => tripsAsyncData.status.value === 'pending'),
-    error: tripsAsyncData.error,
+    ...useTripModalState(),
+    trips: overlaidTrips,
+    totalCount: computed(() => overlaidTrips.value.length),
+    availableStates: computed(() => effectiveResponse.value?.meta.availableStates ?? []),
+    summary: computed(() =>
+      overlaidTrips.value.length > 0
+        ? buildTripListSummaryFromRecords(overlaidTrips.value)
+        : (effectiveResponse.value?.meta.summary ?? EMPTY_SUMMARY),
+    ),
+    pending: computed(() => tripsAsyncData.status.value === 'pending' && !cachedFallback.value),
+    error: computed(() => (cachedFallback.value ? undefined : tripsAsyncData.error.value)) as Ref<
+      NuxtError<unknown> | undefined
+    >,
     ...filters,
     refresh: () => tripsAsyncData.refresh(),
-    toggleSort,
-    resetFilters,
+    toggleSort: (column: TripSortField) => {
+      if (filters.sortBy.value === column) {
+        filters.sortDir.value = filters.sortDir.value === 'asc' ? 'desc' : 'asc'
+        return
+      }
+      filters.sortBy.value = column
+      filters.sortDir.value = column === 'route' ? 'asc' : 'desc'
+    },
+    resetFilters: resetTripsFilterState,
   }
 }

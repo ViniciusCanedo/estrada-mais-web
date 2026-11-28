@@ -87,7 +87,9 @@ async function confirmDeleteTrip(): Promise<void> {
       <span class="font-mono text-xs tracking-widest text-amber-default uppercase">
         HISTÓRICO DE VIAGENS &amp; TELEMETRIA • {{ formattedMonthLabel }}
       </span>
-      <h1 class="mt-1 font-display text-3xl font-bold text-white uppercase">Viagens Registradas</h1>
+      <h1 class="mt-1 font-display text-2xl font-bold text-white uppercase sm:text-3xl">
+        Viagens Registradas
+      </h1>
       <p class="mt-1 text-sm text-highway-muted">
         Acompanhe rotas, odômetros, consumo médio em km/L, fretes e custos operacionais por km.
       </p>
