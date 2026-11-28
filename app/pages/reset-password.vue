@@ -3,6 +3,7 @@ import type { FormSubmitEvent } from '@nuxt/ui'
 import { computed, reactive, ref, watch } from 'vue'
 import { resetPasswordSchema, type ResetPasswordInput } from '#shared/schemas/auth.schema'
 import { extractAuthErrorMessage, useAuthSession } from '../composables/useAuthSession'
+import { useNetworkStatus } from '../composables/useNetworkStatus'
 
 definePageMeta({
   layout: 'auth',
@@ -14,6 +15,7 @@ useHead({
 
 const route = useRoute()
 const { confirmPasswordReset } = useAuthSession()
+const { isOnline } = useNetworkStatus()
 
 const queryToken = computed(() => {
   const raw = route.query.token
@@ -62,11 +64,23 @@ async function handleSubmit(event: FormSubmitEvent<ResetPasswordInput>): Promise
       <span class="font-mono text-[11px] tracking-widest text-amber-default uppercase">
         NOVA CREDENCIAL
       </span>
-      <h1 class="mt-1 font-display text-2xl font-bold text-white uppercase">Redefinir Senha</h1>
+      <h1 class="mt-1 font-display text-xl font-bold text-white uppercase sm:text-2xl">
+        Redefinir Senha
+      </h1>
       <p class="mt-1 text-sm text-highway-muted">
         Escolha uma nova senha com no mínimo 8 caracteres para acessar o Estrada+.
       </p>
     </div>
+
+    <UAlert
+      v-if="!isOnline"
+      color="warning"
+      variant="subtle"
+      data-testid="reset-offline-alert"
+      icon="i-lucide-wifi-off"
+      title="Sem conexão com a internet"
+      description="Conecte-se à rede para concluir a redefinição da sua senha."
+    />
 
     <UAlert
       v-if="hasMissingToken"
@@ -98,7 +112,8 @@ async function handleSubmit(event: FormSubmitEvent<ResetPasswordInput>): Promise
           autocomplete="new-password"
           placeholder="Mínimo 8 caracteres"
           icon="i-lucide-lock"
-          size="lg"
+          size="xl"
+          :ui="{ base: 'min-h-12 text-base sm:text-sm' }"
           class="w-full"
           :disabled="hasMissingToken"
           data-testid="reset-password-input"
@@ -112,7 +127,8 @@ async function handleSubmit(event: FormSubmitEvent<ResetPasswordInput>): Promise
           autocomplete="new-password"
           placeholder="Repita a nova senha"
           icon="i-lucide-shield-check"
-          size="lg"
+          size="xl"
+          :ui="{ base: 'min-h-12 text-base sm:text-sm' }"
           class="w-full"
           :disabled="hasMissingToken"
           data-testid="reset-confirm-password-input"
@@ -123,13 +139,13 @@ async function handleSubmit(event: FormSubmitEvent<ResetPasswordInput>): Promise
         <UButton
           type="submit"
           block
-          size="lg"
+          size="xl"
           color="primary"
           :loading="isSubmitting"
-          :disabled="hasMissingToken"
+          :disabled="hasMissingToken || !isOnline || isSubmitting"
           label="Redefinir Senha"
           data-testid="reset-submit-btn"
-          class="font-display font-semibold tracking-wider uppercase"
+          class="min-h-12 font-display font-semibold tracking-wider uppercase"
         />
       </div>
     </UForm>
@@ -138,7 +154,7 @@ async function handleSubmit(event: FormSubmitEvent<ResetPasswordInput>): Promise
       <NuxtLink
         to="/forgot-password"
         data-testid="request-new-link"
-        class="font-mono text-xs text-highway-muted underline-offset-4 hover:text-white hover:underline"
+        class="inline-flex min-h-11 items-center px-2 font-mono text-xs text-highway-muted underline-offset-4 hover:text-white hover:underline"
       >
         Solicitar novo link de recuperação
       </NuxtLink>
