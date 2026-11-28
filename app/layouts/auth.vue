@@ -5,9 +5,9 @@ import AppRoadDivider from '../components/ui/AppRoadDivider.vue'
 <template>
   <div
     data-testid="auth-layout"
-    class="flex min-h-screen flex-col items-center justify-center bg-asphalt-bg px-4 py-10 text-highway-fg"
+    class="flex min-h-dvh flex-col items-center justify-start overflow-x-hidden bg-asphalt-bg px-4 py-6 pt-safe pb-safe text-highway-fg sm:justify-center sm:px-6 sm:py-12"
   >
-    <div class="w-full max-w-md space-y-6">
+    <div class="w-full max-w-md space-y-5 sm:space-y-6">
       <div class="flex flex-col items-center text-center">
         <div
           class="relative mb-3 flex size-12 items-center justify-center overflow-hidden rounded-sm border border-amber-default/50 bg-asphalt-surface shadow-inner"
@@ -29,9 +29,9 @@ import AppRoadDivider from '../components/ui/AppRoadDivider.vue'
       </div>
 
       <main
-        class="rounded-lg border border-amber-default/60 bg-asphalt-surface p-6 shadow-2xl sm:p-8"
+        class="rounded-lg border border-amber-default/60 bg-asphalt-surface p-5 shadow-2xl sm:p-8"
       >
-        <AppRoadDivider class="mb-6" />
+        <AppRoadDivider class="mb-5 sm:mb-6" />
         <slot />
       </main>
 
