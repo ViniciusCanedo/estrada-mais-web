@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { EXPENSE_CATEGORIES, PAYMENT_METHODS } from '../types/domain'
+import { clientIdSchema, expectedUpdatedAtSchema } from './sync.schema'
 
 export const EXPENSE_FILTER_CATEGORIES = ['todas', ...EXPENSE_CATEGORIES] as const
 export const RECEIPT_BADGE_TYPES = ['fiscal', 'simple'] as const
@@ -54,6 +55,8 @@ export const expensePayloadSchema = z
       .max(40, 'O número do comprovante/NF-e deve ter no máximo 40 caracteres.')
       .optional()
       .or(z.literal('')),
+    clientId: clientIdSchema.optional(),
+    expectedUpdatedAt: expectedUpdatedAtSchema.optional(),
   })
   .refine(
     (data) =>
@@ -100,6 +103,7 @@ export const expenseDtoSchema = z.object({
   paymentMethod: paymentMethodSchema,
   receiptReference: z.string().nullable(),
   receiptBadgeType: receiptBadgeTypeSchema,
+  clientId: z.string().nullable().optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
 })

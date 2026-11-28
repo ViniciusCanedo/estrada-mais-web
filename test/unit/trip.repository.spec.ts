@@ -149,8 +149,7 @@ describe('TripRepository (SQLite :memory:)', () => {
 
     // Edita mantendo combustível e removendo pedágio.
     const updatedNoToll = repository.updateWithLinkedExpenses(
-      created.id,
-      driver.id,
+      { id: created.id, driverId: driver.id },
       { tollCostCents: 0, fuelCostCents: 360000 },
       buildLinkedExpenses(driver.id, 360000, 0),
     )
@@ -163,8 +162,7 @@ describe('TripRepository (SQLite :memory:)', () => {
 
     // Edita reinserindo pedágio.
     repository.updateWithLinkedExpenses(
-      created.id,
-      driver.id,
+      { id: created.id, driverId: driver.id },
       { tollCostCents: 25000 },
       buildLinkedExpenses(driver.id, 360000, 25000),
     )
@@ -173,7 +171,11 @@ describe('TripRepository (SQLite :memory:)', () => {
 
     // Não altera viagem de outro motorista.
     expect(
-      repository.updateWithLinkedExpenses(created.id, otherDriver.id, { tollCostCents: 100 }, []),
+      repository.updateWithLinkedExpenses(
+        { id: created.id, driverId: otherDriver.id },
+        { tollCostCents: 100 },
+        [],
+      ),
     ).toBeUndefined()
     expect(repository.findByIdAndDriver(created.id, otherDriver.id)).toBeUndefined()
     expect(repository.deleteByIdAndDriver(created.id, otherDriver.id)).toBe(false)

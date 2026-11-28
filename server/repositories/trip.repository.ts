@@ -27,18 +27,18 @@ type DrizzleTx = Parameters<Parameters<AppDatabase['transaction']>[0]>[0]
 export interface ITripRepository {
   findManyByFilter(driverId: number, filter: ResolvedTripFilter): TripRow[]
   findByIdAndDriver(id: number, driverId: number): TripRow | undefined
+  findByClientIdAndDriver(clientId: string, driverId: number): TripRow | undefined
   listDistinctStates(driverId: number): string[]
   createWithLinkedExpenses(
     tripData: NewTripRow,
     linkedExpenses: readonly NewTripLinkedExpenseRow[],
   ): TripRow
   updateWithLinkedExpenses(
-    id: number,
-    driverId: number,
+    target: { id: number; driverId: number; expectedUpdatedAt?: string },
     tripData: Partial<NewTripRow>,
     linkedExpenses: readonly NewTripLinkedExpenseRow[],
   ): TripRow | undefined
-  deleteByIdAndDriver(id: number, driverId: number): boolean
+  deleteByIdAndDriver(id: number, driverId: number, expectedUpdatedAt?: string): boolean
 }
 
 const SORT_EXPRESSIONS: Record<TripSortField, AnySQLiteColumn | SQL> = {
@@ -170,6 +170,14 @@ export class TripRepository implements ITripRepository {
       .get()
   }
 
+  public findByClientIdAndDriver(clientId: string, driverId: number): TripRow | undefined {
+    return this.resolveDb()
+      .select()
+      .from(trips)
+      .where(and(eq(trips.clientId, clientId), eq(trips.driverId, driverId)))
+      .get()
+  }
+
   public listDistinctStates(driverId: number): string[] {
     const rows = this.resolveDb()
       .select({
@@ -207,18 +215,21 @@ export class TripRepository implements ITripRepository {
   }
 
   public updateWithLinkedExpenses(
-    id: number,
-    driverId: number,
+    target: { id: number; driverId: number; expectedUpdatedAt?: string },
     tripData: Partial<NewTripRow>,
     linkedExpenses: readonly NewTripLinkedExpenseRow[],
   ): TripRow | undefined {
+    const { id, driverId, expectedUpdatedAt } = target
     return this.resolveDb().transaction((tx) => {
-      const updatedTrip = tx
-        .update(trips)
-        .set(tripData)
-        .where(and(eq(trips.id, id), eq(trips.driverId, driverId)))
-        .returning()
-        .get()
+      const whereClause = expectedUpdatedAt
+        ? and(
+            eq(trips.id, id),
+            eq(trips.driverId, driverId),
+            eq(trips.updatedAt, expectedUpdatedAt),
+          )
+        : and(eq(trips.id, id), eq(trips.driverId, driverId))
+
+      const updatedTrip = tx.update(trips).set(tripData).where(whereClause).returning().get()
 
       if (!updatedTrip) {
         return undefined
@@ -229,10 +240,14 @@ export class TripRepository implements ITripRepository {
     })
   }
 
-  public deleteByIdAndDriver(id: number, driverId: number): boolean {
+  public deleteByIdAndDriver(id: number, driverId: number, expectedUpdatedAt?: string): boolean {
+    const whereClause = expectedUpdatedAt
+      ? and(eq(trips.id, id), eq(trips.driverId, driverId), eq(trips.updatedAt, expectedUpdatedAt))
+      : and(eq(trips.id, id), eq(trips.driverId, driverId))
+
     const deleted = this.resolveDb()
       .delete(trips)
-      .where(and(eq(trips.id, id), eq(trips.driverId, driverId)))
+      .where(whereClause)
       .returning({ id: trips.id })
       .get()
 

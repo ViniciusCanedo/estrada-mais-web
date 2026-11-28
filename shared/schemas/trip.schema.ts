@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { isValidBrazilianState, tryParseCityAndState } from '../utils/telematics'
 import { toDeciliters } from '../utils/units'
 import { competenceMonthSchema } from './common.schema'
+import { clientIdSchema, expectedUpdatedAtSchema } from './sync.schema'
 
 export const TRIP_PERIOD_OPTIONS = ['month', 'last90days', 'year'] as const
 export const TRIP_SORT_FIELDS = [
@@ -98,6 +99,8 @@ export const tripPayloadSchema = z
       .number({ error: 'O custo total de diesel é obrigatório.' })
       .finite('O custo de diesel deve ser numérico.')
       .nonnegative('O custo de diesel não pode ser negativo.'),
+    clientId: clientIdSchema.optional(),
+    expectedUpdatedAt: expectedUpdatedAtSchema.optional(),
   })
   .refine((data) => data.kmEnd > data.kmStart, {
     path: ['kmEnd'],
@@ -159,6 +162,7 @@ export const tripDtoSchema = z.object({
   fuelCostReais: z.number().nonnegative(),
   kmPerLiter: z.number().nonnegative(),
   costPerKmReais: z.number().nonnegative(),
+  clientId: z.string().nullable().optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
 })

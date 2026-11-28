@@ -23,14 +23,18 @@ export class DomainError extends Error {
   public readonly code: DomainErrorCode
   public readonly statusCode: number
   public readonly statusMessage: string
+  public readonly details?: Record<string, unknown>
 
-  public constructor(code: DomainErrorCode, message: string) {
+  public constructor(code: DomainErrorCode, message: string, details?: Record<string, unknown>) {
     super(message)
     this.name = 'DomainError'
     this.code = code
     const mapping = DOMAIN_ERROR_HTTP_MAP[code]
     this.statusCode = mapping.statusCode
     this.statusMessage = mapping.statusMessage
+    if (details !== undefined) {
+      this.details = details
+    }
     Object.setPrototypeOf(this, new.target.prototype)
   }
 }
@@ -44,7 +48,7 @@ export function handleServiceError(error: unknown): never {
       statusCode: error.statusCode,
       statusMessage: error.statusMessage,
       message: error.message,
-      data: { code: error.code },
+      data: { code: error.code, ...error.details },
     })
   }
 
@@ -56,5 +60,20 @@ export function handleServiceError(error: unknown): never {
     statusCode: 500,
     statusMessage: 'Internal Server Error',
     message: 'Ocorreu um erro interno inesperado.',
+  })
+}
+
+/**
+ * Cria DomainError padrão de conflito de versão (HTTP 409) com snapshot atual do servidor.
+ */
+export function createVersionConflictError(
+  entityType: 'trip' | 'expense',
+  serverUpdatedAt: string,
+  serverSnapshot: unknown,
+): DomainError {
+  return new DomainError('CONFLICT', 'Este registro foi alterado em outro dispositivo.', {
+    entityType,
+    serverUpdatedAt,
+    serverSnapshot,
   })
 }

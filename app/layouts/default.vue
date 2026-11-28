@@ -12,6 +12,7 @@ import { extractAuthErrorMessage, useAuthSession } from '../composables/useAuthS
 import { useCompetencePeriod } from '../composables/useCompetencePeriod'
 import { useExpenses } from '../composables/useExpenses'
 import { useGlobalModals } from '../composables/useGlobalModals'
+import { useNetworkStatus } from '../composables/useNetworkStatus'
 import { useTelemetrySync } from '../composables/useTelemetrySync'
 import { useTripModalState } from '../composables/useTrips'
 import { resolveDefaultExpenseDate } from '../utils/expenses'
@@ -20,6 +21,7 @@ const isDev = import.meta.dev
 const toast = useToast()
 const { selectedMonth } = useCompetencePeriod()
 const { isOnline, isHealthy, lastSyncLabel, tripsCount, expensesCount } = useTelemetrySync()
+const { pendingCount, conflictCount, isSyncing } = useNetworkStatus()
 const { isTripModalOpen, isExpenseModalOpen, closeModals } = useGlobalModals()
 const { editingTrip, closeTripModal, createTrip, updateTrip } = useTripModalState()
 const { user, logout } = useAuthSession()
@@ -132,12 +134,21 @@ async function handleLogout(): Promise<void> {
       :is-online="isOnline"
       :is-healthy="isHealthy"
       :last-sync-label="lastSyncLabel"
+      :pending-count="pendingCount"
+      :conflict-count="conflictCount"
+      :is-syncing="isSyncing"
       :is-dev="isDev"
       :driver="driverProfile"
       @logout="handleLogout"
     />
 
-    <AppMobileTopBar :is-online="isOnline" :is-healthy="isHealthy" :is-dev="isDev" />
+    <AppMobileTopBar
+      :is-online="isOnline"
+      :is-healthy="isHealthy"
+      :pending-count="pendingCount"
+      :conflict-count="conflictCount"
+      :is-dev="isDev"
+    />
 
     <div class="flex min-h-0 flex-1 flex-col overflow-y-auto bg-asphalt-bg">
       <AppTopBar />
@@ -146,7 +157,12 @@ async function handleLogout(): Promise<void> {
       </main>
     </div>
 
-    <AppMobileBottomNav :trips-count="tripsCount" :expenses-count="expensesCount" />
+    <AppMobileBottomNav
+      :trips-count="tripsCount"
+      :expenses-count="expensesCount"
+      :pending-count="pendingCount"
+      :conflict-count="conflictCount"
+    />
 
     <TripFormModal
       v-model:open="isTripModalOpen"

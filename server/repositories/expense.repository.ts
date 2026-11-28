@@ -11,9 +11,15 @@ export interface IExpenseRepository {
   ): ExpenseRow[]
   countByCategoryInMonth(driverId: number, month?: string): ExpenseCategoryCounts
   findByIdAndDriver(id: number, driverId: number): ExpenseRow | undefined
+  findByClientIdAndDriver(clientId: string, driverId: number): ExpenseRow | undefined
   create(data: NewExpenseRow): ExpenseRow
-  update(id: number, driverId: number, data: Partial<NewExpenseRow>): ExpenseRow | undefined
-  deleteByIdAndDriver(id: number, driverId: number): boolean
+  update(
+    id: number,
+    driverId: number,
+    data: Partial<NewExpenseRow>,
+    expectedUpdatedAt?: string,
+  ): ExpenseRow | undefined
+  deleteByIdAndDriver(id: number, driverId: number, expectedUpdatedAt?: string): boolean
 }
 
 function createEmptyCategoryCounts(): ExpenseCategoryCounts {
@@ -39,6 +45,16 @@ function buildDriverMonthConditions(driverId: number, month?: string): SQL[] {
 /**
  * Repositório Drizzle ORM responsável pela persistência e filtragem do Ledger de Despesas no SQLite.
  */
+function buildExpenseMutationWhere(id: number, driverId: number, expectedUpdatedAt?: string) {
+  return expectedUpdatedAt
+    ? and(
+        eq(expenses.id, id),
+        eq(expenses.driverId, driverId),
+        eq(expenses.updatedAt, expectedUpdatedAt),
+      )
+    : and(eq(expenses.id, id), eq(expenses.driverId, driverId))
+}
+
 export class ExpenseRepository implements IExpenseRepository {
   public constructor(private readonly database?: AppDatabase) {}
 
@@ -93,6 +109,14 @@ export class ExpenseRepository implements IExpenseRepository {
       .get()
   }
 
+  public findByClientIdAndDriver(clientId: string, driverId: number): ExpenseRow | undefined {
+    return this.resolveDb()
+      .select()
+      .from(expenses)
+      .where(and(eq(expenses.clientId, clientId), eq(expenses.driverId, driverId)))
+      .get()
+  }
+
   public create(data: NewExpenseRow): ExpenseRow {
     return this.resolveDb().insert(expenses).values(data).returning().get()
   }
@@ -101,19 +125,17 @@ export class ExpenseRepository implements IExpenseRepository {
     id: number,
     driverId: number,
     data: Partial<NewExpenseRow>,
+    expectedUpdatedAt?: string,
   ): ExpenseRow | undefined {
-    return this.resolveDb()
-      .update(expenses)
-      .set(data)
-      .where(and(eq(expenses.id, id), eq(expenses.driverId, driverId)))
-      .returning()
-      .get()
+    const whereClause = buildExpenseMutationWhere(id, driverId, expectedUpdatedAt)
+    return this.resolveDb().update(expenses).set(data).where(whereClause).returning().get()
   }
 
-  public deleteByIdAndDriver(id: number, driverId: number): boolean {
+  public deleteByIdAndDriver(id: number, driverId: number, expectedUpdatedAt?: string): boolean {
+    const whereClause = buildExpenseMutationWhere(id, driverId, expectedUpdatedAt)
     const deleted = this.resolveDb()
       .delete(expenses)
-      .where(and(eq(expenses.id, id), eq(expenses.driverId, driverId)))
+      .where(whereClause)
       .returning({ id: expenses.id })
       .get()
 

@@ -27,7 +27,7 @@ import {
   type ITripRepository,
   type NewTripLinkedExpenseRow,
 } from '../repositories/trip.repository'
-import { DomainError } from '../utils/domain-error'
+import { createVersionConflictError, DomainError } from '../utils/domain-error'
 
 export const TRIP_NOT_FOUND_MESSAGE = 'Viagem não encontrada.'
 export const INVALID_ODOMETER_MESSAGE =
@@ -49,7 +49,7 @@ export interface ITripService {
   listTrips(driverId: number, query: TripFilterQuery): TripListResponse
   createTrip(driverId: number, input: TripPayloadInput): TripDto
   updateTrip(driverId: number, tripId: number, input: TripPayloadInput): TripDto
-  deleteTrip(driverId: number, tripId: number): void
+  deleteTrip(driverId: number, tripId: number, expectedUpdatedAt?: string): void
 }
 
 export function toTripDto(row: TripRow): TripDto {
@@ -87,6 +87,7 @@ export function toTripDto(row: TripRow): TripDto {
     fuelCostReais,
     kmPerLiter: telematics.kmPerLiter,
     costPerKmReais: telematics.costPerKmReais,
+    clientId: row.clientId ?? null,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   })
@@ -241,19 +242,36 @@ export class TripService implements ITripService {
   }
 
   public createTrip(driverId: number, input: TripPayloadInput): TripDto {
+    if (input.clientId) {
+      const existingByClient = this.tripRepo.findByClientIdAndDriver(input.clientId, driverId)
+      if (existingByClient) {
+        return toTripDto(existingByClient)
+      }
+    }
+
     const nowIso = this.nowProvider().toISOString()
     const { tripFields, linkedExpenses } = prepareTripPersistence(driverId, input, nowIso)
-    const created = this.tripRepo.createWithLinkedExpenses(
-      {
-        ...tripFields,
-        driverId,
-        createdAt: nowIso,
-        updatedAt: nowIso,
-      },
-      linkedExpenses,
-    )
-
-    return toTripDto(created)
+    try {
+      const created = this.tripRepo.createWithLinkedExpenses(
+        {
+          ...tripFields,
+          driverId,
+          clientId: input.clientId ?? null,
+          createdAt: nowIso,
+          updatedAt: nowIso,
+        },
+        linkedExpenses,
+      )
+      return toTripDto(created)
+    } catch (error: unknown) {
+      if (input.clientId) {
+        const winner = this.tripRepo.findByClientIdAndDriver(input.clientId, driverId)
+        if (winner) {
+          return toTripDto(winner)
+        }
+      }
+      throw error
+    }
   }
 
   public updateTrip(driverId: number, tripId: number, input: TripPayloadInput): TripDto {
@@ -261,28 +279,45 @@ export class TripService implements ITripService {
     if (!existing) {
       throw new DomainError('NOT_FOUND', TRIP_NOT_FOUND_MESSAGE)
     }
+    if (input.expectedUpdatedAt && existing.updatedAt !== input.expectedUpdatedAt) {
+      throw createVersionConflictError('trip', existing.updatedAt, toTripDto(existing))
+    }
 
     const nowIso = this.nowProvider().toISOString()
     const { tripFields, linkedExpenses } = prepareTripPersistence(driverId, input, nowIso)
     const updated = this.tripRepo.updateWithLinkedExpenses(
-      tripId,
-      driverId,
       {
-        ...tripFields,
-        updatedAt: nowIso,
+        id: tripId,
+        driverId,
+        ...(input.expectedUpdatedAt ? { expectedUpdatedAt: input.expectedUpdatedAt } : {}),
       },
+      { ...tripFields, updatedAt: nowIso },
       linkedExpenses,
     )
 
     if (!updated) {
+      const latest = this.tripRepo.findByIdAndDriver(tripId, driverId)
+      if (latest && input.expectedUpdatedAt) {
+        throw createVersionConflictError('trip', latest.updatedAt, toTripDto(latest))
+      }
       throw new DomainError('NOT_FOUND', TRIP_NOT_FOUND_MESSAGE)
     }
 
     return toTripDto(updated)
   }
 
-  public deleteTrip(driverId: number, tripId: number): void {
-    const deleted = this.tripRepo.deleteByIdAndDriver(tripId, driverId)
+  public deleteTrip(driverId: number, tripId: number, expectedUpdatedAt?: string): void {
+    if (expectedUpdatedAt) {
+      const existing = this.tripRepo.findByIdAndDriver(tripId, driverId)
+      if (!existing) {
+        throw new DomainError('NOT_FOUND', TRIP_NOT_FOUND_MESSAGE)
+      }
+      if (existing.updatedAt !== expectedUpdatedAt) {
+        throw createVersionConflictError('trip', existing.updatedAt, toTripDto(existing))
+      }
+    }
+
+    const deleted = this.tripRepo.deleteByIdAndDriver(tripId, driverId, expectedUpdatedAt)
     if (!deleted) {
       throw new DomainError('NOT_FOUND', TRIP_NOT_FOUND_MESSAGE)
     }

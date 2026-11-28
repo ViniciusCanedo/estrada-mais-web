@@ -13,10 +13,16 @@ const props = withDefaults(
     isOnline: boolean
     isHealthy: boolean
     lastSyncLabel: string
+    pendingCount?: number
+    conflictCount?: number
+    isSyncing?: boolean
     isDev?: boolean
     driver?: SidebarDriverProfile
   }>(),
   {
+    pendingCount: 0,
+    conflictCount: 0,
+    isSyncing: false,
     isDev: () => import.meta.dev,
     driver: () => ({
       name: 'Valdir Silveira',
@@ -180,6 +186,9 @@ function isActiveRoute(path: string): boolean {
         :is-online="isOnline"
         :is-healthy="isHealthy"
         :last-sync-label="lastSyncLabel"
+        :pending-count="pendingCount"
+        :conflict-count="conflictCount"
+        :is-syncing="isSyncing"
       />
 
       <div class="flex items-center justify-between pt-1">

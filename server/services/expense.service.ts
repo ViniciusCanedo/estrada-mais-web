@@ -10,7 +10,7 @@ import {
 import { fromCents, fromDeciliters, toCents, toDeciliters } from '../../shared/utils/units'
 import type { ExpenseRow } from '../database/schema'
 import { expenseRepository, type IExpenseRepository } from '../repositories/expense.repository'
-import { DomainError } from '../utils/domain-error'
+import { createVersionConflictError, DomainError } from '../utils/domain-error'
 
 export const EXPENSE_NOT_FOUND_MESSAGE = 'Despesa não encontrada.'
 export const FUEL_LITERS_REQUIRED_MESSAGE =
@@ -26,7 +26,7 @@ export interface IExpenseService {
   listExpenses(driverId: number, query: ExpenseFilterQuery): ExpenseListResponse
   createExpense(driverId: number, input: ExpensePayloadInput): ExpenseDto
   updateExpense(driverId: number, expenseId: number, input: ExpensePayloadInput): ExpenseDto
-  deleteExpense(driverId: number, expenseId: number): void
+  deleteExpense(driverId: number, expenseId: number, expectedUpdatedAt?: string): void
 }
 
 /**
@@ -96,6 +96,7 @@ export function toExpenseDto(row: ExpenseRow): ExpenseDto {
     paymentMethod: row.paymentMethod,
     receiptReference: row.receiptReference,
     receiptBadgeType: classifyReceiptBadge(row.receiptReference),
+    clientId: row.clientId ?? null,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   })
@@ -128,16 +129,34 @@ export class ExpenseService implements IExpenseService {
   }
 
   public createExpense(driverId: number, input: ExpensePayloadInput): ExpenseDto {
-    const nowIso = new Date().toISOString()
-    const created = this.expenseRepo.create({
-      driverId,
-      tripId: null,
-      ...buildPersistencePayload(input),
-      createdAt: nowIso,
-      updatedAt: nowIso,
-    })
+    if (input.clientId) {
+      const existingByClient = this.expenseRepo.findByClientIdAndDriver(input.clientId, driverId)
+      if (existingByClient) {
+        return toExpenseDto(existingByClient)
+      }
+    }
 
-    return toExpenseDto(created)
+    const nowIso = new Date().toISOString()
+    try {
+      const created = this.expenseRepo.create({
+        driverId,
+        tripId: null,
+        clientId: input.clientId ?? null,
+        ...buildPersistencePayload(input),
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      })
+
+      return toExpenseDto(created)
+    } catch (error: unknown) {
+      if (input.clientId) {
+        const winner = this.expenseRepo.findByClientIdAndDriver(input.clientId, driverId)
+        if (winner) {
+          return toExpenseDto(winner)
+        }
+      }
+      throw error
+    }
   }
 
   public updateExpense(
@@ -145,18 +164,41 @@ export class ExpenseService implements IExpenseService {
     expenseId: number,
     input: ExpensePayloadInput,
   ): ExpenseDto {
-    const updated = requireExpenseRow(
-      this.expenseRepo.update(expenseId, driverId, {
+    const existing = requireExpenseRow(this.expenseRepo.findByIdAndDriver(expenseId, driverId))
+    if (input.expectedUpdatedAt && existing.updatedAt !== input.expectedUpdatedAt) {
+      throw createVersionConflictError('expense', existing.updatedAt, toExpenseDto(existing))
+    }
+
+    const updated = this.expenseRepo.update(
+      expenseId,
+      driverId,
+      {
         ...buildPersistencePayload(input),
         updatedAt: new Date().toISOString(),
-      }),
+      },
+      input.expectedUpdatedAt,
     )
+
+    if (!updated) {
+      const latest = this.expenseRepo.findByIdAndDriver(expenseId, driverId)
+      if (latest && input.expectedUpdatedAt) {
+        throw createVersionConflictError('expense', latest.updatedAt, toExpenseDto(latest))
+      }
+      throw new DomainError('NOT_FOUND', EXPENSE_NOT_FOUND_MESSAGE)
+    }
 
     return toExpenseDto(updated)
   }
 
-  public deleteExpense(driverId: number, expenseId: number): void {
-    const deleted = this.expenseRepo.deleteByIdAndDriver(expenseId, driverId)
+  public deleteExpense(driverId: number, expenseId: number, expectedUpdatedAt?: string): void {
+    if (expectedUpdatedAt) {
+      const existing = requireExpenseRow(this.expenseRepo.findByIdAndDriver(expenseId, driverId))
+      if (existing.updatedAt !== expectedUpdatedAt) {
+        throw createVersionConflictError('expense', existing.updatedAt, toExpenseDto(existing))
+      }
+    }
+
+    const deleted = this.expenseRepo.deleteByIdAndDriver(expenseId, driverId, expectedUpdatedAt)
     if (!deleted) {
       throw new DomainError('NOT_FOUND', EXPENSE_NOT_FOUND_MESSAGE)
     }

@@ -9,6 +9,7 @@ export default defineNuxtConfig({
     '@pinia/nuxt',
     '@nuxt/test-utils/module',
     'nuxt-security',
+    '@vite-pwa/nuxt',
   ],
   css: ['~/assets/css/main.css'],
   app: {
@@ -86,5 +87,51 @@ export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   $development: {
     devtools: { enabled: true },
+  },
+  security: {
+    headers: {
+      contentSecurityPolicy: {
+        'worker-src': ["'self'"],
+        'manifest-src': ["'self'"],
+      },
+    },
+  },
+  pwa: {
+    registerType: 'autoUpdate',
+    manifest: {
+      name: 'Estrada+ | Telemetria & Custos',
+      short_name: 'Estrada+',
+      description: 'Telemetria de percurso e controle de custos operacionais para motoristas TAC.',
+      theme_color: '#141416',
+      background_color: '#141416',
+      display: 'standalone',
+      lang: 'pt-BR',
+      icons: [
+        { src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' },
+        { src: '/pwa-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+      ],
+    },
+    generateSW: {
+      globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff2}'],
+      runtimeCaching: [
+        {
+          urlPattern:
+            /^\/(?:login|forgot-password|reset-password|trips|expenses|settings|reports\/print)?$/,
+          handler: 'NetworkFirst',
+          options: {
+            cacheName: 'estrada-pages-cache',
+            networkTimeoutSeconds: 3,
+          },
+        },
+        {
+          urlPattern: /^\/api\/auth\/.*/,
+          handler: 'NetworkOnly',
+        },
+        {
+          urlPattern: /^\/api\/reports\/csv.*/,
+          handler: 'NetworkOnly',
+        },
+      ],
+    },
   },
 })

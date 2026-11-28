@@ -8,6 +8,13 @@
       "when": 1794788773350,
       "tag": "0000_unusual_agent_brand",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1795824662838,
+      "tag": "0001_quick_brother_voodoo",
+      "breakpoints": true
     }
   ]
 }
