@@ -69,4 +69,45 @@ test.describe('Shell Night Highway, Navegação e Modais Globais', () => {
     await expect(page).toHaveURL(/\/$/)
     await expect(page.getByTestId('top-bar-breadcrumb')).toHaveText('PAINEL PRINCIPAL')
   })
+
+  test('navega pelo shell mobile em 390x844 e 320x568 sem overflow horizontal', async ({
+    page,
+    goto,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await loginAsDefaultDriver(page, goto)
+
+    await expect(page.getByTestId('mobile-top-bar')).toBeVisible()
+    await expect(page.getByTestId('mobile-bottom-nav')).toBeVisible()
+    await expect(page.getByTestId('sidebar-nav')).toBeHidden()
+    await expect(page.getByTestId('top-bar')).toBeHidden()
+    await expect(page.getByTestId('mobile-nav-design-system')).toHaveCount(0)
+
+    await expect(page.getByTestId('mobile-active-competence-label')).toHaveText('SETEMBRO 2026')
+    await page.getByTestId('mobile-next-month-btn').click()
+    await expect(page.getByTestId('mobile-active-competence-label')).toHaveText('OUTUBRO 2026')
+    await page.getByTestId('mobile-prev-month-btn').click()
+    await expect(page.getByTestId('mobile-active-competence-label')).toHaveText('SETEMBRO 2026')
+
+    await page.getByTestId('mobile-nav-trips').click()
+    await expect(page).toHaveURL(/\/trips$/)
+    await expect(page.getByTestId('mobile-nav-trips')).toHaveAttribute('aria-current', 'page')
+
+    await page.getByTestId('mobile-nav-expenses').click()
+    await expect(page).toHaveURL(/\/expenses$/)
+    await expect(page.getByTestId('mobile-nav-expenses')).toHaveAttribute('aria-current', 'page')
+
+    await page.getByTestId('mobile-nav-settings').click()
+    await expect(page).toHaveURL(/\/settings$/)
+    await expect(page.getByTestId('mobile-nav-settings')).toHaveAttribute('aria-current', 'page')
+
+    await page.setViewportSize({ width: 320, height: 568 })
+    await page.getByTestId('mobile-nav-dashboard').click()
+    await expect(page).toHaveURL(/\/$/)
+
+    const hasOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    )
+    expect(hasOverflow).toBe(false)
+  })
 })

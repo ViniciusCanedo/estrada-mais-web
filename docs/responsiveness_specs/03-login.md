@@ -91,7 +91,7 @@ base (320–639px, ex. 390×844)             sm / md / lg / xl (>= 640px)
 <template>
   <div
     data-testid="auth-layout"
-    class="px-safe pt-safe pb-safe flex min-h-dvh flex-col items-center justify-center overflow-y-auto bg-asphalt-bg px-4 py-6 text-highway-fg sm:py-10"
+    class="flex min-h-dvh flex-col items-center justify-center overflow-y-auto bg-asphalt-bg px-4 py-6 pt-safe px-safe pb-safe text-highway-fg sm:py-10"
   >
     <div class="w-full max-w-md space-y-4 sm:space-y-6">
       <!-- Marca ESTRADA+ (ícone decorativo com aria-hidden="true") -->

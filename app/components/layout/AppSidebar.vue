@@ -106,7 +106,7 @@ function isActiveRoute(path: string): boolean {
 <template>
   <aside
     data-testid="sidebar-nav"
-    class="z-20 flex w-64 shrink-0 flex-col justify-between border-r border-asphalt-border bg-asphalt-surface select-none"
+    class="z-20 hidden w-64 shrink-0 flex-col justify-between border-r border-asphalt-border bg-asphalt-surface select-none lg:flex"
   >
     <div>
       <div class="border-b border-asphalt-border p-5">

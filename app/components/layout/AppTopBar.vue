@@ -21,7 +21,7 @@ const breadcrumbTitle = computed(() => ROUTE_BREADCRUMBS[route.path] ?? 'ESTRADA
 <template>
   <header
     data-testid="top-bar"
-    class="sticky top-0 z-10 flex items-center justify-between border-b border-asphalt-border bg-asphalt-surface/95 px-8 py-3.5 backdrop-blur-sm"
+    class="sticky top-0 z-10 hidden items-center justify-between border-b border-asphalt-border bg-asphalt-surface/95 px-8 py-3.5 backdrop-blur-sm lg:flex"
   >
     <div class="flex items-center gap-3">
       <span
@@ -75,7 +75,7 @@ const breadcrumbTitle = computed(() => ROUTE_BREADCRUMBS[route.path] ?? 'ESTRADA
       <button
         type="button"
         data-testid="open-trip-modal-btn"
-        class="flex items-center gap-2 rounded-sm bg-amber-default px-4 py-2 font-display text-xs font-semibold tracking-wider text-asphalt-bg uppercase shadow-[0_0_15px_rgba(255,180,0,0.3)] transition-all hover:bg-amber-hover active:bg-amber-dark"
+        class="flex items-center gap-2 rounded-sm bg-amber-default px-4 py-2 font-display text-xs font-semibold tracking-wider text-asphalt-bg uppercase shadow-amber-glow transition-all hover:bg-amber-hover active:bg-amber-dark"
         @click="openTripModal()"
       >
         <UIcon name="i-lucide-plus" class="size-3.5 text-asphalt-bg" />

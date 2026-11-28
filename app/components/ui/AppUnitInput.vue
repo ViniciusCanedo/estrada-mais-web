@@ -112,10 +112,13 @@ const inputTextClass = computed(() => {
         {{ label }}
       </span>
 
-      <span class="flex overflow-hidden rounded-sm transition-all" :class="boxClass">
+      <span
+        class="flex min-h-12 overflow-hidden rounded-sm transition-all sm:min-h-10"
+        :class="boxClass"
+      >
         <span
           v-if="prefix"
-          class="flex items-center px-3 py-2 font-mono text-xs font-bold"
+          class="flex shrink-0 items-center px-3 py-2 font-mono text-xs font-bold whitespace-nowrap"
           :class="prefixClass"
         >
           {{ prefix }}
@@ -128,13 +131,13 @@ const inputTextClass = computed(() => {
           :disabled="disabled"
           :aria-invalid="hasError ? 'true' : undefined"
           :aria-describedby="error || $slots.hint ? messageId : undefined"
-          class="w-full bg-transparent px-3 py-2 font-mono text-sm outline-none"
+          class="w-full min-w-0 bg-transparent px-3 py-2 font-mono text-base outline-none sm:text-sm"
           :class="inputTextClass"
         />
 
         <span
           v-if="suffix"
-          class="flex items-center px-3 py-2 font-mono text-xs"
+          class="flex shrink-0 items-center px-3 py-2 font-mono text-xs whitespace-nowrap"
           :class="suffixClass"
         >
           {{ suffix }}
@@ -142,10 +145,19 @@ const inputTextClass = computed(() => {
       </span>
     </label>
 
-    <p v-if="error" :id="messageId" role="alert" class="font-mono text-[10px] text-highway-red">
+    <p
+      v-if="error"
+      :id="messageId"
+      role="alert"
+      class="font-mono text-xs text-highway-red sm:text-[10px]"
+    >
       {{ error }}
     </p>
-    <p v-else-if="$slots.hint" :id="messageId" class="font-mono text-[10px] text-highway-muted">
+    <p
+      v-else-if="$slots.hint"
+      :id="messageId"
+      class="font-mono text-xs text-highway-muted sm:text-[10px]"
+    >
       <slot name="hint" />
     </p>
   </div>

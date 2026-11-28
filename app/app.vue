@@ -1,8 +1,8 @@
 <template>
-  <UApp>
+  <UApp :toaster="{ ui: { viewport: 'bottom-20 lg:bottom-4' } }">
     <NuxtRouteAnnouncer />
     <div
-      class="min-h-screen bg-asphalt-bg text-highway-fg selection:bg-amber-default selection:text-asphalt-bg"
+      class="min-h-dvh bg-asphalt-bg text-highway-fg selection:bg-amber-default selection:text-asphalt-bg"
     >
       <NuxtLayout>
         <NuxtPage />

@@ -18,6 +18,14 @@ export default defineNuxtConfig({
         class: 'dark',
       },
       title: 'Estrada+ | Telemetria & Controle de Custos',
+      meta: [
+        { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
+        {
+          name: 'format-detection',
+          content: 'telephone=no, date=no, email=no, address=no',
+        },
+        { name: 'theme-color', content: '#141416' },
+      ],
     },
   },
   ui: {

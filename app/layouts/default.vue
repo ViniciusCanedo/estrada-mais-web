@@ -3,6 +3,8 @@ import { computed, ref, watch } from 'vue'
 import type { ExpensePayloadInput } from '#shared/schemas/expense.schema'
 import type { TripPayloadInput } from '#shared/schemas/trip.schema'
 import ExpenseFormModal from '../components/expenses/ExpenseFormModal.vue'
+import AppMobileBottomNav from '../components/layout/AppMobileBottomNav.vue'
+import AppMobileTopBar from '../components/layout/AppMobileTopBar.vue'
 import AppSidebar from '../components/layout/AppSidebar.vue'
 import AppTopBar from '../components/layout/AppTopBar.vue'
 import TripFormModal from '../components/trips/TripFormModal.vue'
@@ -123,7 +125,7 @@ async function handleLogout(): Promise<void> {
 </script>
 
 <template>
-  <div class="flex h-screen overflow-hidden bg-asphalt-bg text-highway-fg">
+  <div class="flex h-dvh flex-col overflow-hidden bg-asphalt-bg text-highway-fg lg:flex-row">
     <AppSidebar
       :trips-count="tripsCount"
       :expenses-count="expensesCount"
@@ -135,12 +137,16 @@ async function handleLogout(): Promise<void> {
       @logout="handleLogout"
     />
 
-    <div class="flex h-screen flex-1 flex-col overflow-y-auto bg-asphalt-bg">
+    <AppMobileTopBar :is-online="isOnline" :is-healthy="isHealthy" :is-dev="isDev" />
+
+    <div class="flex min-h-0 flex-1 flex-col overflow-y-auto bg-asphalt-bg">
       <AppTopBar />
-      <main class="flex-1 space-y-8 p-8">
+      <main class="flex-1 space-y-6 p-4 pb-24 sm:p-6 lg:space-y-8 lg:p-8">
         <slot />
       </main>
     </div>
+
+    <AppMobileBottomNav :trips-count="tripsCount" :expenses-count="expensesCount" />
 
     <TripFormModal
       v-model:open="isTripModalOpen"
