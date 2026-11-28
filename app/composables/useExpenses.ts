@@ -2,6 +2,7 @@ import type { NuxtError } from '#app'
 import {
   computed,
   getCurrentInstance,
+  onMounted,
   onServerPrefetch,
   ref,
   watch,
@@ -15,10 +16,17 @@ import type {
   ExpenseListSummary,
   ExpensePayloadInput,
 } from '#shared/schemas/expense.schema'
-import type { ApiItemResponse, ApiSuccessResponse } from '#shared/types/domain'
 import { EMPTY_EXPENSE_SUMMARY } from '../utils/expenses'
+import {
+  buildExpenseSummaryFromRecords,
+  executeCreateExpense,
+  executeDeleteExpense,
+  executeUpdateExpense,
+  overlayExpensesWithOutbox,
+  type ExpenseRecord,
+} from '../utils/expenses-offline'
 import { useApiFetch } from './useApiFetch'
-import { extractAuthErrorMessage } from './useAuthSession'
+import { extractAuthErrorMessage, useAuthSession } from './useAuthSession'
 import { useCompetencePeriod } from './useCompetencePeriod'
 import {
   consumeDirtyCacheFlag,
@@ -26,6 +34,9 @@ import {
   DASHBOARD_DIRTY_STATE_KEY,
 } from './useDashboard'
 import { useGlobalModals } from './useGlobalModals'
+import { useNetworkStatus } from './useNetworkStatus'
+import { useOfflineOutbox } from './useOfflineOutbox'
+import { useOfflineStorage } from './useOfflineStorage'
 import { useTelemetrySync } from './useTelemetrySync'
 
 export const EXPENSES_CACHE_KEY = 'expenses-ledger'
@@ -36,7 +47,7 @@ export interface UseExpensesOptions {
 }
 
 export interface ExpensesState {
-  expenses: ComputedRef<ExpenseDto[]>
+  expenses: ComputedRef<ExpenseRecord[]>
   summary: ComputedRef<ExpenseListSummary>
   activeCategory: Ref<ExpenseFilterCategory>
   editingExpense: Ref<ExpenseDto | null>
@@ -52,7 +63,7 @@ export interface ExpensesState {
   clearEditingExpense: () => void
   createExpense: (payload: ExpensePayloadInput) => Promise<ExpenseDto>
   updateExpense: (id: number, payload: ExpensePayloadInput) => Promise<ExpenseDto>
-  deleteExpense: (id: number) => Promise<void>
+  deleteExpense: (id: number, expectedUpdatedAt?: string) => Promise<void>
 }
 
 interface ExpensesSharedRefs {
@@ -105,61 +116,111 @@ async function runExpenseMutation<T>(options: {
   }
 }
 
-function executeExpenseSave<T>(
-  refs: ExpensesSharedRefs,
-  refreshSync: () => Promise<void>,
-  operation: () => Promise<T>,
-): Promise<T> {
-  return runExpenseMutation({
-    mutationError: refs.mutationError,
-    refreshSync,
-    fallbackMessage: 'Não foi possível salvar a despesa.',
-    onPendingChange: (pending) => {
-      refs.mutating.value = pending
-    },
-    operation,
-  })
-}
-
 function createExpenseActions(
   refs: ExpensesSharedRefs,
   refreshSync: () => Promise<void>,
 ): Pick<ExpensesState, 'createExpense' | 'updateExpense' | 'deleteExpense'> {
-  function createExpense(payload: ExpensePayloadInput): Promise<ExpenseDto> {
-    return executeExpenseSave(refs, refreshSync, async () => {
-      const res = await $fetch<ApiItemResponse<ExpenseDto>>('/api/expenses', {
-        method: 'POST',
-        body: payload,
-      })
-      return res.data
-    })
-  }
-
-  function updateExpense(id: number, payload: ExpensePayloadInput): Promise<ExpenseDto> {
-    return executeExpenseSave(refs, refreshSync, async () => {
-      const res = await $fetch<ApiItemResponse<ExpenseDto>>(`/api/expenses/${id}`, {
-        method: 'PUT',
-        body: payload,
-      })
-      return res.data
-    })
-  }
-
-  function deleteExpense(id: number): Promise<void> {
-    return runExpenseMutation({
+  const auth = useAuthSession()
+  const network = useNetworkStatus()
+  const ctx = () => ({
+    isOnline: network.isOnline.value,
+    ...(auth.user.value?.id !== undefined ? { driverId: auth.user.value.id } : {}),
+  })
+  const save = <T>(op: () => Promise<T>) =>
+    runExpenseMutation({
       mutationError: refs.mutationError,
       refreshSync,
-      fallbackMessage: 'Não foi possível excluir a despesa.',
-      onPendingChange: (pending) => {
-        refs.deletingId.value = pending ? id : null
+      fallbackMessage: 'Não foi possível salvar a despesa.',
+      onPendingChange: (p) => {
+        refs.mutating.value = p
       },
-      operation: async () => {
-        await $fetch<ApiSuccessResponse>(`/api/expenses/${id}`, { method: 'DELETE' })
-      },
+      operation: op,
     })
-  }
 
-  return { createExpense, updateExpense, deleteExpense }
+  return {
+    createExpense: (payload) => save(() => executeCreateExpense(payload, ctx())),
+    updateExpense: (id, payload) =>
+      save(() =>
+        executeUpdateExpense(id, payload, {
+          ...ctx(),
+          expectedUpdatedAt: refs.editingExpense.value?.updatedAt ?? null,
+        }),
+      ),
+    deleteExpense: (id, expectedUpdatedAt) =>
+      runExpenseMutation({
+        mutationError: refs.mutationError,
+        refreshSync,
+        fallbackMessage: 'Não foi possível excluir a despesa.',
+        onPendingChange: (p) => {
+          refs.deletingId.value = p ? id : null
+        },
+        operation: () =>
+          executeDeleteExpense(id, {
+            ...ctx(),
+            ...(expectedUpdatedAt !== undefined ? { expectedUpdatedAt } : {}),
+          }),
+      }),
+  }
+}
+
+function attachExpensesLifecycle(
+  asyncData: ReturnType<typeof useApiFetch<ExpenseListResponse>>,
+  cachedFallback: Ref<ExpenseListResponse | null>,
+  expensesDirty: Ref<boolean>,
+  scopeRef: ComputedRef<string>,
+): void {
+  const auth = useAuthSession()
+  const storage = useOfflineStorage()
+  const outbox = useOfflineOutbox()
+
+  if (import.meta.client) {
+    watch(
+      () => asyncData.data.value,
+      (payload) => {
+        expensesDirty.value = false
+        const driverId = auth.user.value?.id
+        if (payload && driverId) {
+          void storage.setReadCache(driverId, 'expenses', scopeRef.value, payload)
+        }
+      },
+      { immediate: true },
+    )
+  }
+  if (!getCurrentInstance()) {
+    return
+  }
+  onServerPrefetch(async () => {
+    await asyncData
+  })
+  onMounted(async () => {
+    const driverId = auth.user.value?.id
+    if (!driverId) {
+      return
+    }
+    const cached = await storage.getReadCache<ExpenseListResponse>(
+      driverId,
+      'expenses',
+      scopeRef.value,
+    )
+    if (cached) {
+      cachedFallback.value = cached.payload
+    }
+    await outbox.loadForDriver(driverId)
+  })
+}
+
+function buildNoopExpensesFetch() {
+  return {
+    expenses: computed(() => [] as ExpenseRecord[]),
+    summary: computed(() => EMPTY_EXPENSE_SUMMARY),
+    pending: computed(() => false),
+    error: ref<NuxtError<unknown> | undefined>(undefined),
+    refresh: async (): Promise<void> => {
+      if (typeof refreshNuxtData === 'function') {
+        await refreshNuxtData(EXPENSES_CACHE_KEY)
+      }
+    },
+  }
 }
 
 function useExpensesFetch(
@@ -168,44 +229,41 @@ function useExpensesFetch(
   activeCategory: Ref<ExpenseFilterCategory>,
 ) {
   if (!autoFetch) {
-    return {
-      expenses: computed(() => [] as ExpenseDto[]),
-      summary: computed(() => EMPTY_EXPENSE_SUMMARY),
-      pending: computed(() => false),
-      error: ref<NuxtError<unknown> | undefined>(undefined),
-      refresh: async (): Promise<void> => {
-        if (typeof refreshNuxtData === 'function') {
-          await refreshNuxtData(EXPENSES_CACHE_KEY)
-        }
-      },
-    }
+    return buildNoopExpensesFetch()
   }
 
+  const auth = useAuthSession()
+  const outbox = useOfflineOutbox()
+  const cachedFallback = ref<ExpenseListResponse | null>(null)
+  const scopeRef = computed(() => `${selectedMonth.value}:${activeCategory.value}`)
   const expensesDirty = consumeDirtyCacheFlag(EXPENSES_DIRTY_STATE_KEY, EXPENSES_CACHE_KEY)
-
   const asyncData = useApiFetch<ExpenseListResponse>('/expenses', {
     key: EXPENSES_CACHE_KEY,
-    query: computed(() => ({
-      month: selectedMonth.value,
-      category: activeCategory.value,
-    })),
+    query: computed(() => ({ month: selectedMonth.value, category: activeCategory.value })),
   })
 
-  if (getCurrentInstance()) {
-    onServerPrefetch(async () => {
-      await asyncData
-    })
-  }
+  attachExpensesLifecycle(asyncData, cachedFallback, expensesDirty, scopeRef)
 
-  watch(asyncData.data, () => {
-    expensesDirty.value = false
-  })
+  const effective = computed(() => asyncData.data.value ?? cachedFallback.value ?? null)
+  const overlaid = computed(() =>
+    overlayExpensesWithOutbox(
+      effective.value?.data ?? [],
+      outbox.items.value,
+      auth.user.value?.id ?? 0,
+    ),
+  )
 
   return {
-    expenses: computed(() => asyncData.data.value?.data ?? []),
-    summary: computed(() => asyncData.data.value?.meta ?? EMPTY_EXPENSE_SUMMARY),
-    pending: computed(() => asyncData.status.value === 'pending'),
-    error: asyncData.error,
+    expenses: overlaid,
+    summary: computed(() =>
+      overlaid.value.length > 0 && outbox.items.value.some((i) => i.entityType === 'expense')
+        ? buildExpenseSummaryFromRecords(overlaid.value)
+        : (effective.value?.meta ?? EMPTY_EXPENSE_SUMMARY),
+    ),
+    pending: computed(() => asyncData.status.value === 'pending' && !cachedFallback.value),
+    error: computed(() => (cachedFallback.value ? undefined : asyncData.error.value)) as Ref<
+      NuxtError<unknown> | undefined
+    >,
     refresh: async (): Promise<void> => {
       await asyncData.refresh()
     },
@@ -223,27 +281,6 @@ export function useExpenses(options: UseExpensesOptions = {}): ExpensesState {
   const fetchState = useExpensesFetch(options.autoFetch ?? true, selectedMonth, refs.activeCategory)
   const actions = createExpenseActions(refs, refreshSync)
 
-  function setCategory(category: ExpenseFilterCategory): void {
-    refs.activeCategory.value = category
-  }
-
-  function openCreateExpenseModal(): void {
-    refs.editingExpense.value = null
-    refs.mutationError.value = null
-    openExpenseModal()
-  }
-
-  function openEditExpenseModal(expense: ExpenseDto): void {
-    refs.editingExpense.value = expense
-    refs.mutationError.value = null
-    openExpenseModal()
-  }
-
-  function clearEditingExpense(): void {
-    refs.editingExpense.value = null
-    refs.mutationError.value = null
-  }
-
   return {
     ...fetchState,
     ...actions,
@@ -252,9 +289,22 @@ export function useExpenses(options: UseExpensesOptions = {}): ExpensesState {
     mutating: refs.mutating,
     deletingId: refs.deletingId,
     mutationError: refs.mutationError,
-    setCategory,
-    openCreateExpenseModal,
-    openEditExpenseModal,
-    clearEditingExpense,
+    setCategory: (category) => {
+      refs.activeCategory.value = category
+    },
+    openCreateExpenseModal: () => {
+      refs.editingExpense.value = null
+      refs.mutationError.value = null
+      openExpenseModal()
+    },
+    openEditExpenseModal: (expense) => {
+      refs.editingExpense.value = expense
+      refs.mutationError.value = null
+      openExpenseModal()
+    },
+    clearEditingExpense: () => {
+      refs.editingExpense.value = null
+      refs.mutationError.value = null
+    },
   }
 }

@@ -79,3 +79,12 @@ O endpoint `GET /api/expenses` SHALL aceitar `month` (`AAAA-MM` opcional) e `cat
 
 - **WHEN** o motorista seleciona a competência `2026-09` e clica na pílula `Combustível` em `ExpensesCategoryBar.vue`
 - **THEN** `GET /api/expenses?month=2026-09&category=combustivel` retorna em `data` apenas as despesas de `combustivel` daquele mês, enquanto `meta.countsByCategory` mantém os totais de todas as categorias do mês `2026-09` para exibição nas pílulas da barra de filtros
+
+### Requirement: Diário de despesas responsivo em cards mobile, overlay adaptativo e operação offline (RN-RESP-EXP-01)
+
+A página `/expenses` e seus componentes SHALL adaptar barra de categorias, listagem e modal de lançamento para mobile (`< 768px`) com `ExpenseMobileCard.vue` (`md:hidden`), tabela desktop (`hidden md:block`) e `<AppResponsiveOverlay>` em `ExpenseFormModal.vue`. O composable `useExpenses.ts` MUST persistir `readCache` em IndexedDB, aplicar overlay da outbox (`ItemSyncBadge`) e enfileirar criações, edições e exclusões quando offline.
+
+#### Scenario: Lançamento e visualização de despesas em mobile e offline
+
+- **WHEN** o motorista acessa `/expenses` em viewport `375px` ou lança/edita uma despesa sem conexão
+- **THEN** os filtros e cards empilham sem overflow horizontal, o modal abre como Bottom Sheet em `< 768px`, e a despesa pendente exibe `<ItemSyncBadge>` aguardando sincronização

@@ -16,17 +16,17 @@ const emit = defineEmits<{
 <template>
   <div
     data-testid="expenses-category-bar"
-    class="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-asphalt-border bg-asphalt-surface p-4"
+    class="flex flex-col gap-3 rounded-lg border border-asphalt-border bg-asphalt-surface p-4 lg:flex-row lg:items-center lg:justify-between"
   >
     <div class="flex flex-wrap items-center gap-2">
-      <span class="mr-2 font-mono text-xs text-highway-muted">CATEGORIA:</span>
+      <span class="mr-1 font-mono text-xs text-highway-muted">CATEGORIA:</span>
       <button
         v-for="option in EXPENSE_FILTER_OPTIONS"
         :key="option.value"
         type="button"
         :aria-pressed="activeCategory === option.value"
         :data-testid="`expense-filter-${option.value}`"
-        class="rounded-sm px-3 py-1 font-mono text-xs transition-colors"
+        class="min-h-9 rounded-sm px-3 py-1 font-mono text-xs transition-colors sm:min-h-0"
         :class="
           activeCategory === option.value
             ? 'bg-expense-blue font-semibold text-asphalt-bg'
@@ -41,7 +41,7 @@ const emit = defineEmits<{
     <button
       type="button"
       data-testid="expenses-new-btn"
-      class="rounded-sm bg-expense-blue px-4 py-1.5 font-display text-xs font-semibold tracking-wider text-asphalt-bg uppercase transition-colors hover:bg-expense-blue-dark"
+      class="min-h-11 w-full rounded-sm bg-expense-blue px-4 py-2 font-display text-sm font-semibold tracking-wider text-asphalt-bg uppercase transition-colors hover:bg-expense-blue-dark sm:min-h-9 sm:w-auto sm:py-1.5 sm:text-xs"
       @click="emit('create')"
     >
       + Nova Despesa

@@ -50,7 +50,7 @@ async function handleDeleteExpense(expense: ExpenseDto): Promise<void> {
       <span class="font-mono text-xs tracking-widest text-expense-blue uppercase">
         DIÁRIO CONTÁBIL OPERACIONAL • {{ formattedMonthLabel }}
       </span>
-      <h1 class="mt-1 font-display text-3xl font-bold text-white uppercase">
+      <h1 class="mt-1 font-display text-2xl font-bold text-white uppercase sm:text-3xl">
         Despesas Operacionais
       </h1>
       <p class="mt-1 text-sm text-highway-muted">
