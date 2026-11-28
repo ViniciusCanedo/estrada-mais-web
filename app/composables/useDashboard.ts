@@ -139,45 +139,90 @@ export function useDashboard(): DashboardState {
   }
 }
 
+function attachPrintCacheLifecycle(
+  reportMonth: Ref<string>,
+  fallbacks: {
+    dashboard: Ref<DashboardFullPayload | null>
+    trips: Ref<TripDto[] | null>
+    expenses: Ref<ExpenseDto[] | null>
+  },
+  requests: Promise<unknown>[],
+): void {
+  if (!getCurrentInstance()) {
+    return
+  }
+  onServerPrefetch(async () => {
+    await Promise.all(requests)
+  })
+  onMounted(async () => {
+    const userState =
+      typeof useState === 'function'
+        ? useState<SessionUser | null>('auth:user', () => null)
+        : ref(null)
+    const driverId = userState.value?.id
+    if (!driverId) {
+      return
+    }
+    const storage = useOfflineStorage()
+    const [cachedDash, cachedTrips, cachedExp] = await Promise.all([
+      storage.getReadCache<DashboardFullPayload>(driverId, 'dashboard', reportMonth.value),
+      storage.getReadCache<TripListResponse>(driverId, 'trips', `${reportMonth.value}:month`),
+      storage.getReadCache<ExpenseListResponse>(driverId, 'expenses', `${reportMonth.value}:todas`),
+    ])
+    if (cachedDash) {
+      fallbacks.dashboard.value = cachedDash.payload
+    }
+    if (cachedTrips) {
+      fallbacks.trips.value = cachedTrips.payload.data
+    }
+    if (cachedExp) {
+      fallbacks.expenses.value = cachedExp.payload.data
+    }
+  })
+}
+
 /**
  * Carrega resumo contábil e listas completas de viagens e despesas para a página de impressão A4.
  */
 export function usePrintReport(reportMonth: Ref<string>): PrintReportState {
-  const summaryQuery = computed(() => ({ month: reportMonth.value }))
-  const tripsQuery = computed(() => ({ month: reportMonth.value, period: 'month' }))
-  const expensesQuery = computed(() => ({ month: reportMonth.value, category: 'todas' }))
+  const cachedDashboard = ref<DashboardFullPayload | null>(null)
+  const cachedTrips = ref<TripDto[] | null>(null)
+  const cachedExpenses = ref<ExpenseDto[] | null>(null)
 
   const summaryData = useApiFetch<DashboardApiResponse>('/reports/dashboard', {
     key: 'print-report-summary',
-    query: summaryQuery,
+    query: computed(() => ({ month: reportMonth.value })),
   })
   const tripsData = useApiFetch<TripListResponse>('/trips', {
     key: 'print-report-trips',
-    query: tripsQuery,
+    query: computed(() => ({ month: reportMonth.value, period: 'month' })),
   })
   const expensesData = useApiFetch<ExpenseListResponse>('/expenses', {
     key: 'print-report-expenses',
-    query: expensesQuery,
+    query: computed(() => ({ month: reportMonth.value, category: 'todas' })),
   })
 
-  if (getCurrentInstance()) {
-    onServerPrefetch(async () => {
-      await Promise.all([summaryData, tripsData, expensesData])
-    })
-  }
+  attachPrintCacheLifecycle(
+    reportMonth,
+    { dashboard: cachedDashboard, trips: cachedTrips, expenses: cachedExpenses },
+    [summaryData, tripsData, expensesData],
+  )
 
   return {
-    dashboard: computed(() => summaryData.data.value?.data ?? null),
-    trips: computed(() => tripsData.data.value?.data ?? []),
-    expenses: computed(() => expensesData.data.value?.data ?? []),
+    dashboard: computed(() => summaryData.data.value?.data ?? cachedDashboard.value ?? null),
+    trips: computed(() => tripsData.data.value?.data ?? cachedTrips.value ?? []),
+    expenses: computed(() => expensesData.data.value?.data ?? cachedExpenses.value ?? []),
     pending: computed(
       () =>
-        summaryData.status.value === 'pending' ||
-        tripsData.status.value === 'pending' ||
-        expensesData.status.value === 'pending',
+        !cachedDashboard.value &&
+        (summaryData.status.value === 'pending' ||
+          tripsData.status.value === 'pending' ||
+          expensesData.status.value === 'pending'),
     ),
-    error: computed(
-      () => summaryData.error.value ?? tripsData.error.value ?? expensesData.error.value,
+    error: computed(() =>
+      cachedDashboard.value
+        ? undefined
+        : (summaryData.error.value ?? tripsData.error.value ?? expensesData.error.value),
     ),
     refresh: async (): Promise<void> => {
       await Promise.all([summaryData.refresh(), tripsData.refresh(), expensesData.refresh()])

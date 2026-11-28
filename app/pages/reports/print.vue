@@ -2,16 +2,11 @@
 import { computed } from 'vue'
 import { competenceMonthSchema } from '#shared/schemas/common.schema'
 import { toCents, toMilliKmL } from '#shared/utils/units'
+import PrintReportTables from '~/components/reports/PrintReportTables.vue'
 import { useCompetencePeriod } from '~/composables/useCompetencePeriod'
 import { usePrintReport } from '~/composables/useDashboard'
 import { formatPercentPtBr } from '~/utils/dashboard'
-import { EXPENSE_CATEGORY_META, PAYMENT_METHOD_META } from '~/utils/expenses'
-import {
-  formatCurrencyFromCents,
-  formatDateBr,
-  formatKm,
-  formatKmPerLiterFromMilli,
-} from '~/utils/formatters'
+import { formatCurrencyFromCents, formatKm, formatKmPerLiterFromMilli } from '~/utils/formatters'
 
 definePageMeta({
   layout: 'print',
@@ -43,12 +38,12 @@ function triggerPrint(): void {
     <nav
       aria-label="Ações de impressão"
       data-testid="print-toolbar"
-      class="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 pb-4 print:hidden"
+      class="flex flex-col gap-3 border-b border-neutral-200 pb-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between print:hidden"
     >
       <NuxtLink
         to="/settings"
         data-testid="print-back-settings"
-        class="inline-flex items-center gap-2 rounded-sm border border-neutral-300 px-3 py-1.5 font-mono text-xs text-neutral-700 hover:bg-neutral-100"
+        class="inline-flex min-h-11 items-center justify-center gap-2 rounded-sm border border-neutral-300 px-3 py-2 font-mono text-xs text-neutral-700 hover:bg-neutral-100 sm:min-h-9 sm:py-1.5"
       >
         <span aria-hidden="true">&larr;</span>
         <span>Voltar para Configurações</span>
@@ -57,7 +52,7 @@ function triggerPrint(): void {
       <button
         type="button"
         data-testid="trigger-print-btn"
-        class="inline-flex items-center gap-2 rounded-sm bg-neutral-900 px-4 py-2 font-mono text-xs font-semibold text-white hover:bg-neutral-800"
+        class="inline-flex min-h-11 items-center justify-center gap-2 rounded-sm bg-neutral-900 px-4 py-2 font-mono text-xs font-semibold text-white hover:bg-neutral-800 sm:min-h-9"
         @click="triggerPrint()"
       >
         <UIcon name="i-lucide-printer" class="size-4" />
@@ -82,7 +77,7 @@ function triggerPrint(): void {
       <button
         type="button"
         data-testid="print-retry-btn"
-        class="rounded-sm border border-red-400 px-3 py-1 font-mono text-xs hover:bg-red-100"
+        class="min-h-11 rounded-sm border border-red-400 px-3 py-1 font-mono text-xs hover:bg-red-100 sm:min-h-8"
         @click="refresh()"
       >
         Tentar novamente
@@ -104,11 +99,11 @@ function triggerPrint(): void {
             <p class="font-mono text-xs font-bold tracking-widest text-neutral-600 uppercase">
               ESTRADA+ • LIVRO-CAIXA / CARNÊ-LEÃO TAC
             </p>
-            <h1 class="mt-1 font-display text-2xl font-bold text-neutral-900 uppercase">
+            <h1 class="mt-1 font-display text-xl font-bold text-neutral-900 uppercase sm:text-2xl">
               Relatório Mensal Contábil — {{ dashboard.monthLabel }}
             </h1>
           </div>
-          <div class="text-right font-mono text-xs text-neutral-700">
+          <div class="font-mono text-xs text-neutral-700 sm:text-right">
             <p>Competência: {{ dashboard.month }}</p>
             <p>RNTRC: {{ dashboard.driverProfile.rntrc }}</p>
           </div>
@@ -143,37 +138,37 @@ function triggerPrint(): void {
         <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <div class="rounded-sm border border-neutral-300 p-3">
             <p class="font-mono text-[11px] text-neutral-600">KM RODADOS</p>
-            <p class="font-mono text-lg font-bold text-neutral-900">
+            <p class="font-mono text-base font-bold text-neutral-900 sm:text-lg">
               {{ formatKm(dashboard.stats.kmDriven.totalKm) }}
             </p>
           </div>
           <div class="rounded-sm border border-neutral-300 p-3">
             <p class="font-mono text-[11px] text-neutral-600">MÉDIA DIESEL</p>
-            <p class="font-mono text-lg font-bold text-neutral-900">
+            <p class="font-mono text-base font-bold text-neutral-900 sm:text-lg">
               {{ formatKmPerLiterFromMilli(toMilliKmL(dashboard.stats.dieselAverage.kmPerLiter)) }}
             </p>
           </div>
           <div class="rounded-sm border border-neutral-300 p-3">
             <p class="font-mono text-[11px] text-neutral-600">CUSTO MÉDIO / KM</p>
-            <p class="font-mono text-lg font-bold text-neutral-900">
+            <p class="font-mono text-base font-bold text-neutral-900 sm:text-lg">
               {{ formatCurrencyFromCents(toCents(dashboard.hero.costPerKmReais)) }}
             </p>
           </div>
           <div class="rounded-sm border border-neutral-300 p-3">
             <p class="font-mono text-[11px] text-neutral-600">FRETES BRUTOS</p>
-            <p class="font-mono text-lg font-bold text-neutral-900">
+            <p class="font-mono text-base font-bold text-neutral-900 sm:text-lg">
               {{ formatCurrencyFromCents(toCents(dashboard.stats.netMargin.grossFreightReais)) }}
             </p>
           </div>
           <div class="rounded-sm border border-neutral-300 p-3">
             <p class="font-mono text-[11px] text-neutral-600">TOTAL DESPESAS</p>
-            <p class="font-mono text-lg font-bold text-neutral-900">
+            <p class="font-mono text-base font-bold text-neutral-900 sm:text-lg">
               {{ formatCurrencyFromCents(toCents(dashboard.stats.netMargin.totalExpensesReais)) }}
             </p>
           </div>
           <div class="rounded-sm border border-neutral-300 p-3">
             <p class="font-mono text-[11px] text-neutral-600">SOBRA LÍQUIDA</p>
-            <p class="font-mono text-lg font-bold text-neutral-900">
+            <p class="font-mono text-base font-bold text-neutral-900 sm:text-lg">
               {{ formatCurrencyFromCents(toCents(dashboard.stats.netMargin.netMarginReais)) }}
               <span class="text-xs font-normal text-neutral-600">
                 ({{ formatPercentPtBr(dashboard.stats.netMargin.marginPercent) }})
@@ -183,83 +178,7 @@ function triggerPrint(): void {
         </div>
       </section>
 
-      <section data-testid="print-trips-section" class="space-y-2">
-        <h2 class="font-display text-base font-bold text-neutral-900 uppercase">
-          2. Viagens Registradas ({{ trips.length }})
-        </h2>
-        <p v-if="trips.length === 0" class="font-mono text-xs text-neutral-600">
-          Nenhuma viagem registrada nesta competência.
-        </p>
-        <table
-          v-else
-          data-testid="print-trips-table"
-          class="w-full border-collapse text-left text-xs"
-        >
-          <thead>
-            <tr class="border-b-2 border-neutral-900 font-mono text-[11px] text-neutral-700">
-              <th scope="col" class="py-2 pr-2">DATA</th>
-              <th scope="col" class="py-2 pr-2">NF-E</th>
-              <th scope="col" class="py-2 pr-2">ROTA</th>
-              <th scope="col" class="py-2 pr-2 text-right">DISTÂNCIA</th>
-              <th scope="col" class="py-2 pr-2 text-right">MÉDIA</th>
-              <th scope="col" class="py-2 text-right">FRETE BRUTO</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-neutral-200 font-mono">
-            <tr v-for="trip in trips" :key="trip.id">
-              <td class="py-1.5 pr-2">{{ formatDateBr(trip.tripDate) }}</td>
-              <td class="py-1.5 pr-2">{{ trip.invoiceNumber ? `#${trip.invoiceNumber}` : '—' }}</td>
-              <td class="py-1.5 pr-2 font-sans">{{ trip.origin }} &rarr; {{ trip.destination }}</td>
-              <td class="py-1.5 pr-2 text-right">{{ formatKm(trip.distanceKm) }}</td>
-              <td class="py-1.5 pr-2 text-right">
-                {{ formatKmPerLiterFromMilli(toMilliKmL(trip.kmPerLiter)) }}
-              </td>
-              <td class="py-1.5 text-right font-semibold">
-                {{ formatCurrencyFromCents(toCents(trip.freightValueReais)) }}
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </section>
-
-      <section data-testid="print-expenses-section" class="space-y-2">
-        <h2 class="font-display text-base font-bold text-neutral-900 uppercase">
-          3. Lançamentos de Despesas ({{ expenses.length }})
-        </h2>
-        <p v-if="expenses.length === 0" class="font-mono text-xs text-neutral-600">
-          Nenhuma despesa registrada nesta competência.
-        </p>
-        <table
-          v-else
-          data-testid="print-expenses-table"
-          class="w-full border-collapse text-left text-xs"
-        >
-          <thead>
-            <tr class="border-b-2 border-neutral-900 font-mono text-[11px] text-neutral-700">
-              <th scope="col" class="py-2 pr-2">DATA</th>
-              <th scope="col" class="py-2 pr-2">CATEGORIA</th>
-              <th scope="col" class="py-2 pr-2">DESCRIÇÃO</th>
-              <th scope="col" class="py-2 pr-2">PAGAMENTO</th>
-              <th scope="col" class="py-2 pr-2">COMPROVANTE</th>
-              <th scope="col" class="py-2 text-right">VALOR</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-neutral-200 font-mono">
-            <tr v-for="expense in expenses" :key="expense.id">
-              <td class="py-1.5 pr-2">{{ formatDateBr(expense.expenseDate) }}</td>
-              <td class="py-1.5 pr-2">{{ EXPENSE_CATEGORY_META[expense.category].badgeLabel }}</td>
-              <td class="py-1.5 pr-2 font-sans">{{ expense.description }}</td>
-              <td class="py-1.5 pr-2">
-                {{ PAYMENT_METHOD_META[expense.paymentMethod].tableLabel }}
-              </td>
-              <td class="py-1.5 pr-2">{{ expense.receiptReference ?? 'Sem comprovante' }}</td>
-              <td class="py-1.5 text-right font-semibold">
-                {{ formatCurrencyFromCents(toCents(expense.amountReais)) }}
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </section>
+      <PrintReportTables :trips="trips" :expenses="expenses" />
     </template>
   </div>
 </template>
