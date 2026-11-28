@@ -12,10 +12,12 @@ const props = withDefaults(
     updatedAt: string
     saving?: boolean
     errorMessage?: string | null
+    offline?: boolean
   }>(),
   {
     saving: false,
     errorMessage: null,
+    offline: false,
   },
 )
 
@@ -50,12 +52,21 @@ function handleSubmit(event: FormSubmitEvent<UpdateCredentialsInput>): void {
 <template>
   <section
     data-testid="settings-credentials-card"
-    class="space-y-4 rounded-lg border border-asphalt-border bg-asphalt-surface p-6"
+    class="space-y-4 rounded-lg border border-asphalt-border bg-asphalt-surface p-4 sm:p-6"
   >
     <h2 class="flex items-center gap-2 font-display text-lg tracking-wide text-white uppercase">
       <UIcon name="i-lucide-lock" class="size-4 text-highway-muted" />
       <span>Segurança &amp; Acesso</span>
     </h2>
+
+    <UAlert
+      v-if="offline"
+      color="warning"
+      variant="subtle"
+      icon="i-lucide-wifi-off"
+      title="Alteração de credenciais indisponível offline"
+      description="Conecte-se à internet para atualizar e-mail ou senha."
+    />
 
     <UAlert
       v-if="errorMessage"
@@ -123,9 +134,10 @@ function handleSubmit(event: FormSubmitEvent<UpdateCredentialsInput>): void {
           color="primary"
           variant="outline"
           :loading="saving"
+          :disabled="offline || saving"
           label="Salvar Credenciais"
           data-testid="settings-save-credentials-btn"
-          class="font-mono text-xs"
+          class="min-h-11 w-full justify-center font-mono text-xs sm:min-h-9 sm:w-auto"
         />
       </div>
     </UForm>

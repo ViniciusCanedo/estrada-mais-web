@@ -7,17 +7,20 @@ import type {
 } from '#shared/schemas/settings.schema'
 import AccountingExportCard from '~/components/settings/AccountingExportCard.vue'
 import DriverProfileForm from '~/components/settings/DriverProfileForm.vue'
+import OfflineSyncStatusCard from '~/components/settings/OfflineSyncStatusCard.vue'
 import SecurityCredentialsForm from '~/components/settings/SecurityCredentialsForm.vue'
 import TelemetryTargetsCard from '~/components/settings/TelemetryTargetsCard.vue'
 import { extractAuthErrorMessage } from '~/composables/useAuthSession'
 import { useCompetencePeriod } from '~/composables/useCompetencePeriod'
 import { useDriverSettings } from '~/composables/useDriverSettings'
+import { useNetworkStatus } from '~/composables/useNetworkStatus'
 
 useHead({
   title: 'Configurações | Estrada+',
 })
 
 const toast = useToast()
+const { isOnline } = useNetworkStatus()
 const { selectedMonth, formattedMonthLabel } = useCompetencePeriod()
 const { settings, pending, error, refresh, saveProfile, saveCredentials, saveTargets } =
   useDriverSettings()
@@ -90,7 +93,7 @@ async function handleSaveTargets(payload: UpdateTelemetryTargetsInput): Promise<
       <span class="font-mono text-xs tracking-widest text-amber-default uppercase">
         CONFIGURAÇÕES DO SISTEMA
       </span>
-      <h1 class="mt-1 font-display text-3xl font-bold text-white uppercase">
+      <h1 class="mt-1 font-display text-2xl font-bold text-white uppercase sm:text-3xl">
         Perfil do Motorista &amp; Parâmetros do Veículo
       </h1>
       <p class="mt-1 text-sm text-highway-muted">
@@ -148,8 +151,11 @@ async function handleSaveTargets(payload: UpdateTelemetryTargetsInput): Promise<
           :updated-at="settings.updatedAt"
           :saving="savingCredentials"
           :error-message="credentialsError"
+          :offline="!isOnline"
           @submit="handleSaveCredentials"
         />
+
+        <OfflineSyncStatusCard />
       </div>
 
       <div class="space-y-6">

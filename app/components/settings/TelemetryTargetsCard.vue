@@ -62,7 +62,7 @@ function handleSubmit(event: FormSubmitEvent<UpdateTelemetryTargetsInput>): void
 <template>
   <section
     data-testid="settings-targets-card"
-    class="space-y-4 rounded-lg border border-asphalt-border bg-asphalt-surface p-6"
+    class="space-y-4 rounded-lg border border-asphalt-border bg-asphalt-surface p-4 sm:p-6"
   >
     <h2 class="font-display text-lg tracking-wide text-white uppercase">Metas de Telemetria</h2>
 
@@ -134,7 +134,7 @@ function handleSubmit(event: FormSubmitEvent<UpdateTelemetryTargetsInput>): void
           :loading="saving"
           label="Salvar Metas Operacionais"
           data-testid="settings-save-targets-btn"
-          class="font-mono text-xs"
+          class="min-h-11 font-mono text-xs sm:min-h-9"
         />
       </div>
     </UForm>

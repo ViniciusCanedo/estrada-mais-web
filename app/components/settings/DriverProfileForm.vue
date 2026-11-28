@@ -54,7 +54,7 @@ function handleSubmit(event: FormSubmitEvent<UpdateDriverProfileInput>): void {
 <template>
   <section
     data-testid="settings-profile-card"
-    class="space-y-4 rounded-lg border border-asphalt-border bg-asphalt-surface p-6"
+    class="space-y-4 rounded-lg border border-asphalt-border bg-asphalt-surface p-4 sm:p-6"
   >
     <h2 class="flex items-center gap-2 font-display text-lg tracking-wide text-white uppercase">
       <UIcon name="i-lucide-user" class="size-4 text-amber-default" />
@@ -126,7 +126,7 @@ function handleSubmit(event: FormSubmitEvent<UpdateDriverProfileInput>): void {
           :loading="saving"
           label="Salvar Alterações Cadastrais"
           data-testid="settings-save-profile-btn"
-          class="font-mono text-xs"
+          class="min-h-11 w-full justify-center font-mono text-xs sm:min-h-9 sm:w-auto"
         />
       </div>
     </UForm>
