@@ -18,12 +18,12 @@ useHead({
 </script>
 
 <template>
-  <div data-testid="screen-design-system" class="space-y-8">
+  <div data-testid="screen-design-system" class="space-y-8 sm:space-y-12">
     <div class="border-b border-asphalt-border pb-4">
       <span class="font-mono text-xs tracking-widest text-amber-default uppercase">
         ESTRADA+ DESIGN SYSTEM SPECIFICATION
       </span>
-      <h1 class="mt-1 font-display text-3xl font-bold text-white uppercase">
+      <h1 class="mt-1 font-display text-2xl font-bold text-white uppercase sm:text-3xl lg:text-4xl">
         Componentes, Tokens &amp; Ergonomia Telemetria
       </h1>
       <p class="mt-1 max-w-3xl text-sm text-highway-muted">

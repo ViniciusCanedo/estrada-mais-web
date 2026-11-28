@@ -91,3 +91,12 @@ O componente `app/components/layout/AppResponsiveOverlay.vue` SHALL iniciar `isM
 
 - **WHEN** `AppResponsiveOverlay` abre com `matchMedia` correspondendo a `< 768px` vs `>= 768px`, e `AppUnitInput` é montado
 - **THEN** `AppResponsiveOverlay` renderiza `UDrawer` em mobile e `UModal` em desktop sem erros de hidratação, e `AppUnitInput` aplica `min-h-12` e `text-base sm:text-sm` no `<input>`
+
+### Requirement: Vitrine responsiva do Design System e novos primitivos
+
+A página de referência `/design-system` (em ambiente dev) MUST adaptar tipografia, grids e espaçamentos para viewports mobile e exibir os tokens e primitivos adicionados pela fundação responsiva e offline-first.
+
+#### Scenario: Renderização em viewport mobile sem overflow horizontal
+
+- **WHEN** `/design-system` é renderizada em viewport `375px`
+- **THEN** as seções de paleta, tipografia, formulários, botões, `<AppResponsiveOverlay>` e `<ItemSyncBadge>` empilham sem overflow horizontal e com alvos táteis `min-h-11`

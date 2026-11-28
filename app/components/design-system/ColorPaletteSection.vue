@@ -32,6 +32,16 @@ const PALETTE_TOKENS: readonly PaletteToken[] = [
     nameClass: 'text-highway-muted',
   },
   {
+    cssVar: '--surface-elevated',
+    hex: '#242428',
+    oklch: 'oklch(0.22 0.008 285)',
+    name: 'Asfalto Elevado',
+    swatchClass: 'bg-asphalt-elevated text-highway-muted border border-asphalt-border',
+    cardClass: 'border border-asphalt-border',
+    varClass: 'text-white',
+    nameClass: 'text-highway-muted',
+  },
+  {
     cssVar: '--border',
     hex: '#2d2d30',
     oklch: 'oklch(0.26 0.008 285)',
@@ -91,7 +101,7 @@ const PALETTE_TOKENS: readonly PaletteToken[] = [
       <span>1. Paleta de Cores (OKLCH Tokens)</span>
     </h2>
 
-    <div class="grid grid-cols-2 gap-4 font-mono text-xs md:grid-cols-4 lg:grid-cols-7">
+    <div class="grid grid-cols-1 gap-4 font-mono text-xs sm:grid-cols-2 lg:grid-cols-4">
       <div
         v-for="token in PALETTE_TOKENS"
         :key="token.cssVar"
