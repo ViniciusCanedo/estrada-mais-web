@@ -14,7 +14,7 @@ const cards = computed(() => buildSecondaryStatCards(props.stats, props.previous
 <template>
   <div
     data-testid="secondary-stat-grid"
-    class="col-span-12 grid grid-cols-2 gap-4 md:grid-cols-4 lg:col-span-8"
+    class="col-span-12 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-4 lg:col-span-8"
   >
     <article
       v-for="card in cards"
@@ -32,7 +32,7 @@ const cards = computed(() => buildSecondaryStatCards(props.stats, props.previous
       </div>
 
       <div class="my-2">
-        <p class="font-mono text-2xl font-bold" :class="card.valueClass">
+        <p class="font-mono text-xl font-bold sm:text-2xl" :class="card.valueClass">
           {{ card.value }}
         </p>
         <p class="font-mono text-[11px] text-highway-muted">{{ card.subtitle }}</p>

@@ -16,7 +16,7 @@ const geometry = computed(() =>
 <template>
   <section
     data-testid="chart-cost-trend"
-    class="rounded-lg border border-asphalt-border bg-asphalt-surface p-6"
+    class="rounded-lg border border-asphalt-border bg-asphalt-surface p-4 sm:p-6"
   >
     <div class="mb-4 flex flex-wrap items-center justify-between gap-4">
       <div>
@@ -48,7 +48,9 @@ const geometry = computed(() =>
       </div>
     </div>
 
-    <div class="relative h-64 w-full rounded-sm border border-asphalt-border bg-asphalt-bg/60 p-4">
+    <div
+      class="relative h-52 w-full rounded-sm border border-asphalt-border bg-asphalt-bg/60 p-2.5 sm:h-64 sm:p-4"
+    >
       <svg
         data-testid="cost-trend-svg"
         class="size-full"

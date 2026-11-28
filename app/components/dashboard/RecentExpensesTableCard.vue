@@ -26,7 +26,29 @@ defineProps<{
     empty-text="Nenhuma despesa registrada nesta competência."
     empty-test-id="recent-expenses-empty"
   >
-    <table class="w-full text-left text-xs">
+    <ul class="divide-y divide-asphalt-border/60 font-mono text-xs sm:hidden">
+      <li v-for="expense in expenses" :key="`mobile-${expense.id}`" class="space-y-1 py-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="truncate font-sans text-xs font-medium text-white">
+            {{ expense.description }}
+          </span>
+          <span class="shrink-0 font-bold text-white">
+            {{ formatCurrencyFromCents(toCents(expense.amountReais)) }}
+          </span>
+        </div>
+        <div class="flex items-center justify-between gap-2 text-[11px]">
+          <span class="text-highway-muted">{{ formatShortDateBr(expense.expenseDate) }}</span>
+          <span
+            class="rounded-sm border px-1.5 py-0.5 text-[10px] font-semibold"
+            :class="EXPENSE_CATEGORY_META[expense.category].badgeClass"
+          >
+            {{ EXPENSE_CATEGORY_META[expense.category].badgeLabel }}
+          </span>
+        </div>
+      </li>
+    </ul>
+
+    <table class="hidden w-full text-left text-xs sm:table">
       <thead>
         <tr class="border-b border-asphalt-border font-mono text-highway-muted">
           <th scope="col" class="pb-2 font-medium">DATA</th>

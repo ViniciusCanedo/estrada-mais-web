@@ -2,17 +2,20 @@ import type { NuxtError } from '#app'
 import {
   computed,
   getCurrentInstance,
+  onMounted,
   onServerPrefetch,
   ref,
   watch,
   type ComputedRef,
   type Ref,
 } from 'vue'
+import type { SessionUser } from '#shared/schemas/auth.schema'
 import type { ExpenseDto, ExpenseListResponse } from '#shared/schemas/expense.schema'
 import type { DashboardApiResponse, DashboardFullPayload } from '#shared/schemas/report.schema'
 import type { TripDto, TripListResponse } from '#shared/schemas/trip.schema'
 import { useApiFetch } from './useApiFetch'
 import { useCompetencePeriod } from './useCompetencePeriod'
+import { useOfflineStorage } from './useOfflineStorage'
 
 export const DASHBOARD_CACHE_KEY = 'dashboard-summary'
 export const DASHBOARD_DIRTY_STATE_KEY = 'estrada-dashboard-dirty'
@@ -61,11 +64,59 @@ export function consumeDirtyCacheFlag(flagKey: string, cacheKey: string): Ref<bo
   return dirtyFlag
 }
 
+function attachDashboardCacheLifecycle(
+  asyncData: ReturnType<typeof useApiFetch<DashboardApiResponse>>,
+  cachedFallback: Ref<DashboardFullPayload | null>,
+  dashboardDirty: Ref<boolean>,
+  selectedMonth: Ref<string>,
+): void {
+  const userState =
+    typeof useState === 'function'
+      ? useState<SessionUser | null>('auth:user', () => null)
+      : ref(null)
+  const storage = useOfflineStorage()
+
+  if (import.meta.client) {
+    watch(
+      () => asyncData.data.value?.data,
+      (payload) => {
+        dashboardDirty.value = false
+        const driverId = userState.value?.id
+        if (payload && driverId) {
+          void storage.setReadCache(driverId, 'dashboard', selectedMonth.value, payload)
+        }
+      },
+      { immediate: true },
+    )
+  }
+  if (!getCurrentInstance()) {
+    return
+  }
+  onServerPrefetch(async () => {
+    await asyncData
+  })
+  onMounted(async () => {
+    const driverId = userState.value?.id
+    if (!driverId) {
+      return
+    }
+    const cached = await storage.getReadCache<DashboardFullPayload>(
+      driverId,
+      'dashboard',
+      selectedMonth.value,
+    )
+    if (cached) {
+      cachedFallback.value = cached.payload
+    }
+  })
+}
+
 /**
  * Busca os dados consolidados do Painel Principal de forma reativa ao mês da Top Bar.
  */
 export function useDashboard(): DashboardState {
   const { selectedMonth } = useCompetencePeriod()
+  const cachedFallback = ref<DashboardFullPayload | null>(null)
   const dashboardDirty = consumeDirtyCacheFlag(DASHBOARD_DIRTY_STATE_KEY, DASHBOARD_CACHE_KEY)
 
   const asyncData = useApiFetch<DashboardApiResponse>('/reports/dashboard', {
@@ -73,20 +124,14 @@ export function useDashboard(): DashboardState {
     query: computed(() => ({ month: selectedMonth.value })),
   })
 
-  if (getCurrentInstance()) {
-    onServerPrefetch(async () => {
-      await asyncData
-    })
-  }
-
-  watch(asyncData.data, () => {
-    dashboardDirty.value = false
-  })
+  attachDashboardCacheLifecycle(asyncData, cachedFallback, dashboardDirty, selectedMonth)
 
   return {
-    dashboard: computed(() => asyncData.data.value?.data ?? null),
-    pending: computed(() => asyncData.status.value === 'pending'),
-    error: asyncData.error,
+    dashboard: computed(() => asyncData.data.value?.data ?? cachedFallback.value ?? null),
+    pending: computed(() => asyncData.status.value === 'pending' && !cachedFallback.value),
+    error: computed(() => (cachedFallback.value ? undefined : asyncData.error.value)) as Ref<
+      NuxtError<unknown> | undefined
+    >,
     refresh: async (): Promise<void> => {
       dashboardDirty.value = false
       await asyncData.refresh()

@@ -34,6 +34,26 @@ const isEmptyMonth = computed(() => {
   <div data-testid="screen-dashboard" class="space-y-6">
     <h1 class="sr-only">Painel Principal — {{ formattedMonthLabel }}</h1>
 
+    <div class="grid grid-cols-2 gap-2 lg:hidden">
+      <UButton
+        label="+ Despesa"
+        icon="i-lucide-plus"
+        color="secondary"
+        variant="outline"
+        data-testid="mobile-dashboard-expense-btn"
+        class="min-h-11 justify-center font-display text-xs tracking-wider uppercase"
+        @click="openExpenseModal()"
+      />
+      <UButton
+        label="+ Viagem"
+        icon="i-lucide-plus"
+        color="primary"
+        data-testid="mobile-dashboard-trip-btn"
+        class="min-h-11 justify-center font-display text-xs tracking-wider uppercase"
+        @click="openTripModal()"
+      />
+    </div>
+
     <div
       v-if="pending && !dashboard"
       data-testid="dashboard-loading-state"
@@ -94,7 +114,9 @@ const isEmptyMonth = computed(() => {
           </p>
         </div>
 
-        <div class="flex flex-wrap items-center gap-3">
+        <div
+          class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-3"
+        >
           <UButton
             label="+ Lançar Despesa"
             icon="i-lucide-plus"
@@ -102,6 +124,7 @@ const isEmptyMonth = computed(() => {
             variant="outline"
             size="sm"
             data-testid="dashboard-empty-expense-btn"
+            class="min-h-11 w-full justify-center sm:min-h-9 sm:w-auto"
             @click="openExpenseModal()"
           />
           <UButton
@@ -110,6 +133,7 @@ const isEmptyMonth = computed(() => {
             color="primary"
             size="sm"
             data-testid="dashboard-empty-trip-btn"
+            class="min-h-11 w-full justify-center sm:min-h-9 sm:w-auto"
             @click="openTripModal()"
           />
         </div>

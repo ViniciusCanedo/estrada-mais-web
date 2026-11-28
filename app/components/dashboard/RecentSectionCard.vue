@@ -20,7 +20,7 @@ defineProps<{
 <template>
   <section
     :data-testid="cardTestId"
-    class="flex flex-col justify-between rounded-lg border border-asphalt-border bg-asphalt-surface p-5"
+    class="flex flex-col justify-between rounded-lg border border-asphalt-border bg-asphalt-surface p-4 sm:p-5"
   >
     <div>
       <div class="mb-3 flex items-center justify-between gap-2">
@@ -33,7 +33,7 @@ defineProps<{
         <NuxtLink
           :to="viewAll.to"
           :data-testid="viewAll.testId"
-          class="flex items-center gap-1 font-mono text-xs hover:underline"
+          class="flex min-h-9 items-center gap-1 font-mono text-xs hover:underline"
           :class="viewAll.className"
         >
           <span>{{ viewAll.label }}</span>

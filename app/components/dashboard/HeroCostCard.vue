@@ -41,7 +41,7 @@ const deltaNominalLabel = computed(() => {
 <template>
   <section
     data-testid="hero-cost-card"
-    class="relative col-span-12 flex flex-col justify-between overflow-hidden rounded-lg border-2 border-amber-default/70 bg-asphalt-surface p-6 shadow-[0_4px_25px_rgba(0,0,0,0.6)] lg:col-span-4"
+    class="relative col-span-12 flex flex-col justify-between overflow-hidden rounded-lg border-2 border-amber-default/70 bg-asphalt-surface p-4 shadow-[0_4px_25px_rgba(0,0,0,0.6)] sm:p-6 lg:col-span-4"
   >
     <div class="flex items-center justify-between gap-2">
       <span
@@ -65,7 +65,7 @@ const deltaNominalLabel = computed(() => {
       <div class="flex items-baseline gap-2">
         <span
           data-testid="hero-cost-per-km-value"
-          class="font-mono text-5xl font-extrabold tracking-tight text-white"
+          class="font-mono text-3xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-5xl"
         >
           {{ formattedCostPerKm }}
         </span>
