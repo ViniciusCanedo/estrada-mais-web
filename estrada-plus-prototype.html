@@ -1,0 +1,1483 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head><script type="application/json" data-od-external-dependencies>["https://cdn.tailwindcss.com","https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&family=Oswald:wght@500;600;700&display=swap"]</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Estrada+ • Telemetria e Despesas para Caminhoneiros Autônomos</title>
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            asphalt: {
+              950: '#101012',
+              900: '#141416', // --bg
+              800: '#1d1d20', // --surface
+              750: '#242428', // --surface-elevated
+              700: '#2d2d30', // --border
+              600: '#3c3c42',
+            },
+            amber: {
+              glow: '#ffb400',
+              DEFAULT: '#ffb400', // --accent
+              hover: '#e09e00',
+              dim: '#4a3800',
+            },
+            expense: {
+              blue: '#7aa8ff', // --expense-blue
+              hover: '#6696ee',
+              dark: '#16233d',
+              border: '#2a3d66',
+            }
+          },
+          fontFamily: {
+            display: ['Oswald', 'Bebas Neue', 'sans-serif'],
+            body: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          boxShadow: {
+            'amber-glow': '0 0 20px -3px rgba(255, 180, 0, 0.35)',
+            'blue-glow': '0 0 20px -3px rgba(122, 168, 255, 0.3)',
+            'instrument': 'inset 0 1px 1px rgba(255,255,255,0.06), 0 4px 12px rgba(0,0,0,0.5)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      --bg: oklch(0.14 0.005 285);
+      --surface: oklch(0.18 0.008 285);
+      --surface-elevated: oklch(0.22 0.008 285);
+      --fg: oklch(0.96 0.01 285);
+      --muted: oklch(0.70 0.01 285);
+      --border: oklch(0.26 0.008 285);
+      --accent: oklch(0.79 0.19 80);
+      --expense-blue: oklch(0.72 0.16 260);
+    }
+
+    /* Custom road divider styling */
+    .road-divider {
+      background-image: linear-gradient(to right, #ffb400 60%, transparent 40%);
+      background-size: 16px 2px;
+      background-repeat: repeat-x;
+      height: 2px;
+    }
+    .road-divider-white {
+      background-image: linear-gradient(to right, #2d2d30 50%, transparent 50%);
+      background-size: 12px 1px;
+      background-repeat: repeat-x;
+      height: 1px;
+    }
+
+    /* Custom scrollbars for mobile frames */
+    .mobile-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+    .mobile-scroll::-webkit-scrollbar-track {
+      background: #141416;
+    }
+    .mobile-scroll::-webkit-scrollbar-thumb {
+      background: #2d2d30;
+      border-radius: 2px;
+    }
+
+    /* Direct sunlight simulation filter */
+    .sunlight-mode {
+      filter: contrast(135%) brightness(115%) saturate(110%);
+    }
+  </style>
+</head>
+
+<body class="bg-asphalt-950 text-gray-100 font-body antialiased min-h-screen selection:bg-amber selection:text-black">
+
+  <!-- Top Studio Control Banner -->
+  <header class="border-b border-asphalt-700 bg-asphalt-900/90 backdrop-blur sticky top-0 z-50 px-4 py-3">
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+      
+      <!-- Brand & Project Identity -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded bg-amber flex items-center justify-center text-black font-display font-bold text-2xl tracking-tighter shadow-amber-glow">
+          E+
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-display text-xl uppercase tracking-wider text-white font-bold">Estrada+</h1>
+            <span class="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-asphalt-750 text-amber border border-amber/30">Android Mockup v2.4</span>
+            <span class="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-800/60 flex items-center gap-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> 100% Offline Ready
+            </span>
+          </div>
+          <p class="text-xs text-asphalt-600 text-gray-400">Telemetria & Controle de Despesas para Caminhoneiros Autônomos</p>
+        </div>
+      </div>
+
+      <!-- Controls: Screen Switcher & View Modes -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="bg-asphalt-800 p-1 rounded-lg border border-asphalt-700 flex items-center">
+          <button id="view-interactive-btn" onclick="setViewMode('interactive')" class="px-3 py-1.5 rounded text-xs font-mono font-medium transition-all bg-amber text-black font-bold shadow-sm flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2" stroke-width="2"/><line x1="12" y1="18" x2="12" y2="18.01" stroke-width="2" stroke-linecap="round"/></svg>
+            Aparelho Interativo
+          </button>
+          <button id="view-gallery-btn" onclick="setViewMode('gallery')" class="px-3 py-1.5 rounded text-xs font-mono font-medium transition-all text-gray-400 hover:text-white flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+            Mural (Todas as 10 Telas)
+          </button>
+        </div>
+
+        <!-- Sunlight simulator toggle -->
+        <button id="sunlight-toggle-btn" onclick="toggleSunlight()" class="px-3 py-1.5 rounded-lg border border-asphalt-700 bg-asphalt-800 text-xs font-mono text-gray-300 hover:border-amber transition-all flex items-center gap-2">
+          <svg class="w-4 h-4 text-amber" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" stroke-width="2"/><path stroke-width="2" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41m14.14-14.14l-1.41 1.41"/></svg>
+          <span id="sunlight-status">Simular Sol Forte (OFF)</span>
+        </button>
+      </div>
+
+    </div>
+
+    <!-- Screen quick selector bar (shown in interactive mode) -->
+    <div id="screen-selector-strip" class="max-w-7xl mx-auto mt-3 pt-2 border-t border-asphalt-700/60 flex items-center gap-1.5 overflow-x-auto pb-1 text-xs font-mono">
+      <span class="text-gray-400 whitespace-nowrap text-[11px] uppercase mr-1">Telas:</span>
+      <button onclick="switchScreen('design-system')" data-screen="design-system" class="screen-tab px-2.5 py-1 rounded bg-asphalt-800 text-gray-300 border border-asphalt-700 hover:border-amber whitespace-nowrap">1. Design System</button>
+      <button onclick="switchScreen('login')" data-screen="login" class="screen-tab px-2.5 py-1 rounded bg-asphalt-800 text-gray-300 border border-asphalt-700 hover:border-amber whitespace-nowrap">2. Login / Criar Conta</button>
+      <button onclick="switchScreen('biometrics')" data-screen="biometrics" class="screen-tab px-2.5 py-1 rounded bg-asphalt-800 text-gray-300 border border-asphalt-700 hover:border-amber whitespace-nowrap">3. Biometria</button>
+      <button onclick="switchScreen('dashboard')" data-screen="dashboard" class="screen-tab px-2.5 py-1 rounded bg-amber text-black font-bold border border-amber whitespace-nowrap">4. Dashboard ⭐</button>
+      <button onclick="switchScreen('log-trip')" data-screen="log-trip" class="screen-tab px-2.5 py-1 rounded bg-asphalt-800 text-gray-300 border border-asphalt-700 hover:border-amber whitespace-nowrap">5. Nova Viagem</button>
+      <button onclick="switchScreen('log-expense')" data-screen="log-expense" class="screen-tab px-2.5 py-1 rounded bg-asphalt-800 text-gray-300 border border-asphalt-700 hover:border-amber whitespace-nowrap">6. Nova Despesa</button>
+      <button onclick="switchScreen('trips-history')" data-screen="trips-history" class="screen-tab px-2.5 py-1 rounded bg-asphalt-800 text-gray-300 border border-asphalt-700 hover:border-amber whitespace-nowrap">7. Histórico Viagens</button>
+      <button onclick="switchScreen('expense-history')" data-screen="expense-history" class="screen-tab px-2.5 py-1 rounded bg-asphalt-800 text-gray-300 border border-asphalt-700 hover:border-amber whitespace-nowrap">8. Histórico Despesas</button>
+      <button onclick="switchScreen('detail-edit')" data-screen="detail-edit" class="screen-tab px-2.5 py-1 rounded bg-asphalt-800 text-gray-300 border border-asphalt-700 hover:border-amber whitespace-nowrap">9. Detalhe / Edição</button>
+      <button onclick="switchScreen('settings')" data-screen="settings" class="screen-tab px-2.5 py-1 rounded bg-asphalt-800 text-gray-300 border border-asphalt-700 hover:border-amber whitespace-nowrap">10. Configurações</button>
+    </div>
+  </header>
+
+  <!-- MAIN WRAPPER -->
+  <main id="app-container" class="py-8 px-4 max-w-7xl mx-auto transition-all">
+
+    <!-- ================================================================= -->
+    <!-- VIEW MODE 1: INTERACTIVE SINGLE ANDROID DEVICE                     -->
+    <!-- ================================================================= -->
+    <section id="interactive-view" class="flex flex-col lg:flex-row items-center justify-center gap-8 min-h-[860px]">
+      
+      <!-- Device Context / Field Brief Card -->
+      <aside class="w-full lg:w-80 bg-asphalt-900 border border-asphalt-700 rounded-xl p-5 shadow-instrument order-2 lg:order-1 self-start">
+        <div class="flex items-center gap-2 mb-3">
+          <div class="w-2.5 h-2.5 rounded-full bg-amber"></div>
+          <span class="font-display uppercase tracking-wider text-sm text-white font-bold">Ambiente de Operação</span>
+        </div>
+        <h2 class="text-base font-bold text-gray-200 mb-2">Motorista Autônomo (Carreteiro)</h2>
+        <p class="text-xs text-gray-400 leading-relaxed mb-4">
+          Operação em postos de combustível, pátios de triagem e boleias de caminhão (Scania R450). Interface com botões gigantes de toque rápido (&ge; 48px), modo de alto contraste para sol intenso e cálculos automáticos de telemetria.
+        </p>
+
+        <div class="space-y-3 border-t border-asphalt-700 pt-3">
+          <div>
+            <span class="text-[10px] uppercase font-mono text-gray-400 block">Tela em Visualização:</span>
+            <span id="active-screen-label" class="font-mono text-sm text-amber font-bold">4. Dashboard / Relatório Mensal</span>
+          </div>
+          <div>
+            <span class="text-[10px] uppercase font-mono text-gray-400 block">Perfil Ativo:</span>
+            <span class="text-xs text-gray-200 font-mono">Carlos Silva (Placa: BRA2E19)</span>
+          </div>
+          <div class="p-2.5 bg-asphalt-800 rounded border border-asphalt-700">
+            <span class="text-[10px] uppercase font-mono text-amber block font-bold mb-1">Dica de Interação:</span>
+            <p class="text-[11px] text-gray-300 leading-normal">
+              Você pode clicar nos botões dentro do celular (abas inferiores, "Lançar Viagem", "Lançar Despesa") ou usar os botões do topo para navegar. Na tela "Nova Viagem", digite os odômetros para ver os cálculos de km/L ao vivo!
+            </p>
+          </div>
+        </div>
+      </aside>
+
+      <!-- The Android Physical Frame Mockup (~390 x 844 px) -->
+      <div class="relative order-1 lg:order-2">
+        
+        <!-- Outer Phone Shell -->
+        <div class="w-[390px] h-[844px] bg-black rounded-[48px] p-3 shadow-2xl ring-1 ring-asphalt-700 shadow-black border-4 border-[#252528] relative overflow-hidden flex flex-col">
+          
+          <!-- Screen Glass / Internal Viewport -->
+          <div class="w-full h-full bg-asphalt-900 rounded-[38px] flex flex-col overflow-hidden relative border border-asphalt-700/50">
+            
+            <!-- Android System Status Bar -->
+            <div class="h-8 w-full bg-asphalt-900 px-6 flex items-center justify-between text-xs font-mono text-gray-400 select-none z-40 shrink-0">
+              <span class="font-bold text-gray-200">09:41</span>
+              <!-- Camera Punch Hole -->
+              <div class="w-3.5 h-3.5 rounded-full bg-black border border-asphalt-700 mx-auto"></div>
+              <div class="flex items-center gap-1.5 text-[10px]">
+                <span>5G</span>
+                <svg class="w-3.5 h-3.5 text-gray-300" fill="currentColor" viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9 0 2.12.74 4.07 1.97 5.61L12 22l7.03-4.39C20.26 16.07 21 14.12 21 12c0-4.97-4.03-9-9-9z"/></svg>
+                <div class="w-5 h-2.5 border border-gray-400 rounded-sm p-0.5 flex items-center">
+                  <div class="h-full w-4/5 bg-amber rounded-2xs"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- DYNAMIC SCREEN CONTAINER (Changes via JS) -->
+            <div id="phone-screen-content" class="flex-1 overflow-y-auto mobile-scroll relative flex flex-col">
+              <!-- Injected by renderActiveScreen() -->
+            </div>
+
+            <!-- Android Bottom Gesture Bar -->
+            <div class="h-4 w-full bg-asphalt-900 flex items-center justify-center shrink-0 z-40">
+              <div class="w-32 h-1 bg-gray-500/50 rounded-full"></div>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- VIEW MODE 2: GALLERY OF ALL 10 SCREENS SIDE-BY-SIDE               -->
+    <!-- ================================================================= -->
+    <section id="gallery-view" class="hidden">
+      <div class="mb-8 border-b border-asphalt-700 pb-4 flex items-center justify-between">
+        <div>
+          <h2 class="font-display text-2xl uppercase tracking-wider text-white">Mural do Produto Estrada+</h2>
+          <p class="text-xs text-gray-400 font-mono">10 Telas em Alta Fidelidade (Formato Android 390x844px)</p>
+        </div>
+        <button onclick="setViewMode('interactive')" class="px-3 py-1.5 rounded bg-asphalt-800 text-amber border border-amber/40 text-xs font-mono">
+          &larr; Voltar para Aparelho Interativo
+        </button>
+      </div>
+
+      <!-- Grid of all 10 mockups -->
+      <div id="all-screens-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8 justify-items-center">
+        <!-- Filled by JS on load -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ================================================================= -->
+  <!-- SCREEN TEMPLATES DEFINITIONS (JAVASCRIPT / HTML DATA)              -->
+  <!-- ================================================================= -->
+  <script>
+    // System State
+    let currentScreen = 'dashboard';
+    let isSunlight = false;
+    let syncState = 'synced'; // 'synced' or 'offline'
+
+    // Interactive Demo Data for Calculations
+    let tripForm = {
+      startKm: 124500,
+      endKm: 125820,
+      fuelLiters: 550,
+      fuelCost: 3327.50,
+      tolls: 840.00,
+      cargoWeight: 37500,
+    };
+
+    // Initialize View Mode
+    function setViewMode(mode) {
+      const interactiveView = document.getElementById('interactive-view');
+      const galleryView = document.getElementById('gallery-view');
+      const interactiveBtn = document.getElementById('view-interactive-btn');
+      const galleryBtn = document.getElementById('view-gallery-btn');
+      const strip = document.getElementById('screen-selector-strip');
+
+      if (mode === 'interactive') {
+        interactiveView.classList.remove('hidden');
+        galleryView.classList.add('hidden');
+        interactiveBtn.className = "px-3 py-1.5 rounded text-xs font-mono font-medium transition-all bg-amber text-black font-bold shadow-sm flex items-center gap-1.5";
+        galleryBtn.className = "px-3 py-1.5 rounded text-xs font-mono font-medium transition-all text-gray-400 hover:text-white flex items-center gap-1.5";
+        strip.classList.remove('hidden');
+        renderActiveScreen();
+      } else {
+        interactiveView.classList.add('hidden');
+        galleryView.classList.remove('hidden');
+        galleryBtn.className = "px-3 py-1.5 rounded text-xs font-mono font-medium transition-all bg-amber text-black font-bold shadow-sm flex items-center gap-1.5";
+        interactiveBtn.className = "px-3 py-1.5 rounded text-xs font-mono font-medium transition-all text-gray-400 hover:text-white flex items-center gap-1.5";
+        strip.classList.add('hidden');
+        renderGalleryGrid();
+      }
+    }
+
+    // Toggle Sunlight Simulation
+    function toggleSunlight() {
+      isSunlight = !isSunlight;
+      const phone = document.getElementById('phone-screen-content');
+      const status = document.getElementById('sunlight-status');
+      const btn = document.getElementById('sunlight-toggle-btn');
+
+      if (isSunlight) {
+        phone.classList.add('sunlight-mode');
+        status.innerText = "Simular Sol Forte (ATIVO)";
+        btn.classList.add('border-amber', 'bg-amber/10', 'text-amber');
+      } else {
+        phone.classList.remove('sunlight-mode');
+        status.innerText = "Simular Sol Forte (OFF)";
+        btn.classList.remove('border-amber', 'bg-amber/10', 'text-amber');
+      }
+    }
+
+    // Screen Switcher
+    function switchScreen(screenId) {
+      currentScreen = screenId;
+      
+      // Update top tabs
+      document.querySelectorAll('.screen-tab').forEach(tab => {
+        if (tab.dataset.screen === screenId) {
+          tab.className = "screen-tab px-2.5 py-1 rounded bg-amber text-black font-bold border border-amber whitespace-nowrap";
+        } else {
+          tab.className = "screen-tab px-2.5 py-1 rounded bg-asphalt-800 text-gray-300 border border-asphalt-700 hover:border-amber whitespace-nowrap";
+        }
+      });
+
+      // Update sidebar label
+      const labels = {
+        'design-system': '1. Design System Completo',
+        'login': '2. Login & Cadastro',
+        'biometrics': '3. Desbloqueio Biométrico',
+        'dashboard': '4. Dashboard / Relatório Mensal',
+        'log-trip': '5. Lançar Viagem',
+        'log-expense': '6. Lançar Despesa',
+        'trips-history': '7. Histórico de Viagens',
+        'expense-history': '8. Histórico de Despesas',
+        'detail-edit': '9. Detalhe e Edição de Viagem',
+        'settings': '10. Configurações do Veículo & App'
+      };
+      document.getElementById('active-screen-label').innerText = labels[screenId] || screenId;
+
+      renderActiveScreen();
+    }
+
+    // Standard Android App Bottom Tab Bar
+    function getBottomNav(activeTab) {
+      return `
+        <nav data-od-id="bottom-nav" class="bg-asphalt-900 border-t border-asphalt-700 px-4 py-2 flex items-center justify-between shrink-0 z-30">
+          <button onclick="switchScreen('dashboard')" class="flex flex-col items-center gap-1 py-1 px-2 ${activeTab === 'dashboard' ? 'text-amber' : 'text-gray-400 hover:text-gray-200'}">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" stroke-linecap="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+            <span class="text-[10px] font-mono tracking-tight font-semibold">Painel</span>
+          </button>
+          
+          <button onclick="switchScreen('trips-history')" class="flex flex-col items-center gap-1 py-1 px-2 ${activeTab === 'trips' ? 'text-amber' : 'text-gray-400 hover:text-gray-200'}">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" stroke-linecap="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+            <span class="text-[10px] font-mono tracking-tight font-semibold">Viagens</span>
+          </button>
+
+          <button onclick="switchScreen('expense-history')" class="flex flex-col items-center gap-1 py-1 px-2 ${activeTab === 'expenses' ? 'text-expense-blue' : 'text-gray-400 hover:text-gray-200'}">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" stroke-linecap="round" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z"/></svg>
+            <span class="text-[10px] font-mono tracking-tight font-semibold">Despesas</span>
+          </button>
+
+          <button onclick="switchScreen('settings')" class="flex flex-col items-center gap-1 py-1 px-2 ${activeTab === 'settings' ? 'text-amber' : 'text-gray-400 hover:text-gray-200'}">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" stroke-linecap="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-width="2" stroke-linecap="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            <span class="text-[10px] font-mono tracking-tight font-semibold">Ajustes</span>
+          </button>
+        </nav>
+      `;
+    }
+
+    // Toggle Offline/Online Sync State
+    function toggleSync() {
+      syncState = syncState === 'synced' ? 'offline' : 'synced';
+      renderActiveScreen();
+    }
+
+    // Live Calculation for Log Trip Form
+    function updateTripCalc() {
+      const start = parseFloat(document.getElementById('input-start-km')?.value) || 0;
+      const end = parseFloat(document.getElementById('input-end-km')?.value) || 0;
+      const fuelL = parseFloat(document.getElementById('input-fuel-liters')?.value) || 0;
+      const fuelCost = parseFloat(document.getElementById('input-fuel-cost')?.value) || 0;
+      const tolls = parseFloat(document.getElementById('input-tolls')?.value) || 0;
+
+      const dist = Math.max(0, end - start);
+      const kmPerL = fuelL > 0 ? (dist / fuelL).toFixed(2) : '0.00';
+      const costPerKm = dist > 0 ? ((fuelCost + tolls) / dist).toFixed(2) : '0.00';
+
+      const readoutDist = document.getElementById('calc-dist');
+      const readoutKmPerL = document.getElementById('calc-km-l');
+      const readoutCostKm = document.getElementById('calc-cost-km');
+
+      if (readoutDist) readoutDist.innerText = dist > 0 ? dist.toLocaleString('pt-BR') + ' km' : '--- km';
+      if (readoutKmPerL) readoutKmPerL.innerText = kmPerL + ' km/L';
+      if (readoutCostKm) readoutCostKm.innerText = 'R$ ' + costPerKm + ' /km';
+    }
+
+    // SCREEN 1: DESIGN SYSTEM
+    function renderDesignSystem() {
+      return `
+        <div class="p-4 space-y-6 bg-asphalt-900 text-gray-100 pb-20">
+          <div class="border-b border-asphalt-700 pb-3">
+            <span class="text-[11px] font-mono text-amber uppercase font-bold tracking-wider">Referência de UI</span>
+            <h2 class="font-display text-2xl uppercase tracking-wider text-white">1. Design System Estrada+</h2>
+            <p class="text-xs text-gray-400">Tokens, componentes de toque &ge; 48px e contraste para sol forte.</p>
+          </div>
+
+          <!-- Color Tokens Palette -->
+          <div class="space-y-2">
+            <span class="text-xs font-mono uppercase text-gray-400 font-bold block">Paleta de Cores (OKLch & Hex)</span>
+            <div class="grid grid-cols-2 gap-2 text-[10px] font-mono">
+              <div class="p-2.5 rounded bg-asphalt-900 border border-asphalt-700 flex flex-col justify-between h-18">
+                <span class="font-bold text-gray-200">--bg (#141416)</span>
+                <span class="text-gray-400">Asfalto Escuro</span>
+              </div>
+              <div class="p-2.5 rounded bg-asphalt-800 border border-asphalt-700 flex flex-col justify-between h-18">
+                <span class="font-bold text-gray-200">--surface (#1d1d20)</span>
+                <span class="text-gray-400">Card Base</span>
+              </div>
+              <div class="p-2.5 rounded bg-amber text-black border border-amber flex flex-col justify-between h-18 font-bold">
+                <span>--accent (#ffb400)</span>
+                <span>Âmbar Segurança</span>
+              </div>
+              <div class="p-2.5 rounded bg-expense-blue text-black border border-expense-blue flex flex-col justify-between h-18 font-bold">
+                <span>--expense-blue (#7aa8ff)</span>
+                <span>Azul Rodovia</span>
+              </div>
+              <div class="p-2.5 rounded bg-asphalt-750 border border-asphalt-700 text-gray-200 flex flex-col justify-between h-18">
+                <span class="font-bold">--border (#2d2d30)</span>
+                <span class="text-gray-400">Divisores</span>
+              </div>
+              <div class="p-2.5 rounded bg-asphalt-800 border border-asphalt-700 text-gray-400 flex flex-col justify-between h-18">
+                <span class="font-bold">--muted (#9ca3af)</span>
+                <span>Legendas / Unidades</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Typography Scale -->
+          <div class="space-y-2">
+            <span class="text-xs font-mono uppercase text-gray-400 font-bold block">Escala Tipográfica</span>
+            <div class="p-3 rounded-lg bg-asphalt-800 border border-asphalt-700 space-y-3">
+              <div>
+                <span class="text-[9px] font-mono text-gray-400 block uppercase">Display (Oswald 700)</span>
+                <p class="font-display text-2xl uppercase tracking-wider text-white">BR-163 KM 840 NORTE</p>
+              </div>
+              <div class="road-divider-white my-2"></div>
+              <div>
+                <span class="text-[9px] font-mono text-gray-400 block uppercase">Instrument Mono (JetBrains Mono 700)</span>
+                <p class="font-mono text-xl font-bold text-amber">R$ 4,18 <span class="text-xs text-gray-400">/ km</span> &bull; 2,42 km/L</p>
+              </div>
+              <div class="road-divider-white my-2"></div>
+              <div>
+                <span class="text-[9px] font-mono text-gray-400 block uppercase">Body (Inter 500/600)</span>
+                <p class="font-body text-xs text-gray-300">Alta legibilidade com luvas e telas sob reflexo solar direto.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Form Components & States -->
+          <div class="space-y-2">
+            <span class="text-xs font-mono uppercase text-gray-400 font-bold block">Componentes de Formulário (Toque &ge; 48px)</span>
+            <div class="space-y-3">
+              
+              <!-- Input Default with Unit Badge -->
+              <div>
+                <label class="text-[11px] font-mono text-gray-300 block mb-1">Entrada com Unidade (Default)</label>
+                <div class="relative flex items-center">
+                  <input type="text" value="124.500" class="w-full h-12 bg-asphalt-800 border border-asphalt-700 rounded px-3 text-sm font-mono text-white focus:outline-none focus:border-amber" readonly />
+                  <span class="absolute right-3 font-mono text-xs text-gray-400">km</span>
+                </div>
+              </div>
+
+              <!-- Input Focus State -->
+              <div>
+                <label class="text-[11px] font-mono text-amber block mb-1">Estado de Foco (Amber Glow)</label>
+                <div class="relative flex items-center">
+                  <input type="text" value="550" class="w-full h-12 bg-asphalt-800 border-2 border-amber shadow-amber-glow rounded px-3 text-sm font-mono text-white focus:outline-none" readonly />
+                  <span class="absolute right-3 font-mono text-xs text-amber font-bold">L</span>
+                </div>
+              </div>
+
+              <!-- Input Error State -->
+              <div>
+                <label class="text-[11px] font-mono text-red-400 block mb-1">Estado de Erro</label>
+                <input type="text" value="Valor incorreto" class="w-full h-12 bg-asphalt-800 border border-red-500 rounded px-3 text-sm font-mono text-red-300 focus:outline-none" readonly />
+                <span class="text-[10px] font-mono text-red-400 mt-1 block">O odômetro final deve ser maior que o inicial.</span>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Buttons Specification -->
+          <div class="space-y-2">
+            <span class="text-xs font-mono uppercase text-gray-400 font-bold block">Botões de Ação Rápida</span>
+            <div class="space-y-2">
+              <button class="w-full h-12 bg-amber hover:bg-amber-hover active:scale-[0.99] text-black font-display text-base font-bold uppercase tracking-wider rounded flex items-center justify-center gap-2 shadow-amber-glow">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                Botão Primário (Âmbar)
+              </button>
+              
+              <button class="w-full h-12 bg-asphalt-800 hover:bg-asphalt-750 border-2 border-expense-blue text-expense-blue font-display text-base font-bold uppercase tracking-wider rounded flex items-center justify-center gap-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z"/></svg>
+                Botão Secundário (Despesa Azul)
+              </button>
+
+              <button class="w-full h-12 bg-asphalt-800 border border-red-500/50 text-red-400 hover:bg-red-950/30 font-display text-sm uppercase tracking-wider rounded">
+                Ação Destrutiva / Excluir
+              </button>
+            </div>
+          </div>
+
+          <!-- Sync Status Indicators -->
+          <div class="space-y-2">
+            <span class="text-xs font-mono uppercase text-gray-400 font-bold block">Status de Conexão Offline</span>
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-1 rounded bg-emerald-950/80 border border-emerald-800 text-emerald-400 text-xs font-mono flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Sincronizado
+              </span>
+              <span class="px-2.5 py-1 rounded bg-amber/10 border border-amber/40 text-amber text-xs font-mono flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-amber animate-pulse"></span> Aguardando Conexão
+              </span>
+            </div>
+          </div>
+
+        </div>
+      `;
+    }
+
+    // SCREEN 2: LOGIN / CRIAR CONTA
+    function renderLogin() {
+      return `
+        <div class="flex-1 p-6 flex flex-col justify-between bg-asphalt-900 text-white">
+          
+          <div class="space-y-6 pt-6">
+            <!-- App Logo Mark -->
+            <div class="text-center space-y-2">
+              <div class="w-16 h-16 rounded-xl bg-amber mx-auto flex items-center justify-center text-black shadow-amber-glow">
+                <svg class="w-10 h-10" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm13.5-9l1.96 2.5H17V9.5h2.5zm-1.5 9c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/>
+                </svg>
+              </div>
+              <h2 class="font-display text-3xl uppercase font-bold tracking-widest text-white">Estrada+</h2>
+              <p class="text-xs text-gray-400 font-mono">Controle de Estrada sem Planilha</p>
+            </div>
+
+            <!-- Login / Register Segmented Switch -->
+            <div class="bg-asphalt-800 p-1 rounded-lg border border-asphalt-700 flex">
+              <button class="flex-1 py-2 rounded bg-amber text-black font-display uppercase tracking-wider text-xs font-bold shadow-sm">Entrar</button>
+              <button class="flex-1 py-2 rounded text-gray-400 hover:text-white font-display uppercase tracking-wider text-xs">Criar Conta</button>
+            </div>
+
+            <!-- Form -->
+            <div class="space-y-4">
+              <div>
+                <label class="text-[11px] font-mono text-gray-300 block mb-1 uppercase">CPF ou E-mail</label>
+                <input type="text" placeholder="000.000.000-00" value="carlos.carreteiro@estrada.com" class="w-full h-12 bg-asphalt-800 border border-asphalt-700 rounded px-3 text-sm font-mono text-white focus:outline-none focus:border-amber" />
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label class="text-[11px] font-mono text-gray-300 uppercase">Senha</label>
+                  <a href="#" class="text-[11px] font-mono text-amber hover:underline">Esqueceu a senha?</a>
+                </div>
+                <input type="password" value="••••••••••••" class="w-full h-12 bg-asphalt-800 border border-asphalt-700 rounded px-3 text-sm font-mono text-white focus:outline-none focus:border-amber" />
+              </div>
+
+              <div class="flex items-center gap-2 pt-1">
+                <input type="checkbox" id="remember" checked class="w-4 h-4 accent-amber rounded bg-asphalt-800" />
+                <label for="remember" class="text-xs text-gray-300 font-mono">Lembrar neste tacógrafo/aparelho</label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Actions Pinned to Bottom -->
+          <div class="space-y-3 pt-6">
+            <button onclick="switchScreen('dashboard')" class="w-full h-14 bg-amber hover:bg-amber-hover text-black font-display text-lg font-bold uppercase tracking-wider rounded-lg shadow-amber-glow flex items-center justify-center gap-2">
+              Acessar Estrada+
+            </button>
+            
+            <button onclick="switchScreen('biometrics')" class="w-full py-2.5 text-xs text-gray-400 hover:text-amber font-mono text-center flex items-center justify-center gap-1.5">
+              <svg class="w-4 h-4 text-amber" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 004 11m0 0a8.003 8.003 0 0115.357-2"/></svg>
+              Entrar rapidamente com Biometria
+            </button>
+          </div>
+
+        </div>
+      `;
+    }
+
+    // SCREEN 3: BIOMETRIC UNLOCK
+    function renderBiometrics() {
+      return `
+        <div class="flex-1 p-6 flex flex-col justify-between bg-asphalt-900 text-white text-center">
+          
+          <div class="pt-8 space-y-4">
+            <div class="w-12 h-12 rounded bg-amber mx-auto flex items-center justify-center text-black font-display font-bold text-2xl">
+              E+
+            </div>
+            <h2 class="font-display text-2xl uppercase tracking-wider text-white">Desbloqueio Rápido</h2>
+            <p class="text-xs text-gray-400 font-mono">Toque com uma só mão para abrir no posto</p>
+          </div>
+
+          <!-- Pulsing Fingerprint Graphic -->
+          <div class="py-8 my-auto">
+            <div class="relative w-36 h-36 mx-auto flex items-center justify-center">
+              <div class="absolute inset-0 rounded-full border-2 border-amber/30 animate-ping"></div>
+              <div class="absolute inset-2 rounded-full border border-amber/60"></div>
+              <div class="w-28 h-28 rounded-full bg-asphalt-800 border-2 border-amber shadow-amber-glow flex items-center justify-center text-amber">
+                <svg class="w-16 h-16 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-width="1.5" stroke-linecap="round" d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 004 11m0 0a8.003 8.003 0 0115.357-2"/>
+                </svg>
+              </div>
+            </div>
+            
+            <div class="mt-6">
+              <p class="font-display text-lg uppercase text-white font-bold">Carlos Alberto Silva</p>
+              <p class="font-mono text-xs text-amber">Scania R450 6x2 &bull; BRA2E19</p>
+            </div>
+          </div>
+
+          <!-- Actions -->
+          <div class="space-y-3 pb-4">
+            <button onclick="switchScreen('dashboard')" class="w-full h-14 bg-amber hover:bg-amber-hover text-black font-display text-lg font-bold uppercase tracking-wider rounded-lg shadow-amber-glow flex items-center justify-center gap-2">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+              Confirmar Biometria
+            </button>
+
+            <button onclick="switchScreen('login')" class="text-xs font-mono text-gray-400 hover:text-white py-2 block w-full">
+              Usar senha numérica em vez disso
+            </button>
+          </div>
+
+        </div>
+      `;
+    }
+
+    // SCREEN 4: DASHBOARD / MONTHLY REPORT (HOME SCREEN ⭐)
+    function renderDashboard() {
+      const syncBadge = syncState === 'synced' 
+        ? `<button onclick="toggleSync()" class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-950/80 border border-emerald-800 text-emerald-400 flex items-center gap-1.5" title="Toque para simular offline">
+             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Sincronizado
+           </button>`
+        : `<button onclick="toggleSync()" class="text-[10px] font-mono px-2 py-0.5 rounded bg-amber/10 border border-amber text-amber flex items-center gap-1.5" title="Toque para sincronizar">
+             <span class="w-1.5 h-1.5 rounded-full bg-amber animate-pulse"></span> Aguardando Conexão
+           </button>`;
+
+      return `
+        <div class="flex-1 flex flex-col justify-between bg-asphalt-900 text-white pb-2">
+          
+          <div class="p-4 space-y-4">
+            
+            <!-- App Top Header -->
+            <div class="flex items-center justify-between border-b border-asphalt-700 pb-3">
+              <div class="flex items-center gap-2">
+                <div class="w-7 h-7 rounded bg-amber flex items-center justify-center text-black font-display font-bold text-base">E+</div>
+                <span class="font-display text-lg uppercase tracking-wider text-white font-bold">Estrada+</span>
+              </div>
+              <div class="flex items-center gap-2">
+                ${syncBadge}
+                <button onclick="switchScreen('settings')" class="w-7 h-7 rounded bg-asphalt-800 border border-asphalt-700 flex items-center justify-center text-gray-300">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Month Selector Bar -->
+            <div class="bg-asphalt-800 border border-asphalt-700 rounded-lg p-2 flex items-center justify-between">
+              <button class="w-8 h-8 rounded bg-asphalt-750 hover:bg-asphalt-700 flex items-center justify-center text-amber font-bold">&larr;</button>
+              <div class="text-center">
+                <span class="font-display text-sm uppercase tracking-wider text-white font-bold block">Julho 2026</span>
+                <span class="text-[10px] font-mono text-gray-400">11 Viagens Concluídas</span>
+              </div>
+              <button class="w-8 h-8 rounded bg-asphalt-750 hover:bg-asphalt-700 flex items-center justify-center text-amber font-bold">&rarr;</button>
+            </div>
+
+            <!-- HERO STAT: COST PER KM (Largest, Most Prominent) -->
+            <div data-od-id="hero-cost-km" class="bg-asphalt-800 border-2 border-amber/70 rounded-xl p-4 shadow-amber-glow relative overflow-hidden">
+              <div class="absolute -right-4 -bottom-4 text-asphalt-700/30 font-display text-8xl select-none pointer-events-none">KM</div>
+              
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-[11px] font-mono uppercase tracking-wider text-amber font-bold flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-amber"></span> Custo Médio por KM
+                </span>
+                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-800">
+                  &darr; -3.2% vs Jun
+                </span>
+              </div>
+
+              <!-- Main Hero Readout -->
+              <div class="flex items-baseline gap-2 my-1">
+                <span class="font-mono text-4xl font-extrabold text-white tracking-tight">R$ 4,18</span>
+                <span class="font-mono text-sm text-gray-400">/ km rodado</span>
+              </div>
+
+              <p class="text-[11px] text-gray-300 font-mono mt-2">
+                Meta do frete: &le; R$ 4,35/km &bull; Lucro estimado por km: <span class="text-emerald-400 font-bold">R$ 2,82</span>
+              </p>
+            </div>
+
+            <!-- Road Divider Line -->
+            <div class="road-divider my-1"></div>
+
+            <!-- SECONDARY STAT GRID: 7 COMPACT CARDS -->
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              
+              <!-- Total KM Driven -->
+              <div class="p-3 bg-asphalt-800 border border-asphalt-700 rounded-lg">
+                <span class="text-[10px] font-mono text-gray-400 uppercase block">Total Percorrido</span>
+                <span class="font-mono text-base font-bold text-white block mt-0.5">14.820 km</span>
+                <span class="text-[9px] font-mono text-gray-400">3 rotas interestaduais</span>
+              </div>
+
+              <!-- Average km/L -->
+              <div class="p-3 bg-asphalt-800 border border-asphalt-700 rounded-lg">
+                <div class="flex items-center justify-between">
+                  <span class="text-[10px] font-mono text-gray-400 uppercase">Média Geral</span>
+                  <span class="w-2 h-2 rounded-full bg-emerald-400" title="Consumo Eficiente"></span>
+                </div>
+                <span class="font-mono text-base font-bold text-amber block mt-0.5">2,38 km/L</span>
+                <span class="text-[9px] font-mono text-emerald-400">Excelente p/ 37t</span>
+              </div>
+
+              <!-- Diesel / Fuel Cost -->
+              <div class="p-3 bg-asphalt-800 border border-asphalt-700 rounded-lg">
+                <span class="text-[10px] font-mono text-expense-blue uppercase block">Diesel Total</span>
+                <span class="font-mono text-base font-bold text-white block mt-0.5">R$ 37.346</span>
+                <span class="text-[9px] font-mono text-gray-400">6.224 Litros (S10)</span>
+              </div>
+
+              <!-- Tolls / Pedágios -->
+              <div class="p-3 bg-asphalt-800 border border-asphalt-700 rounded-lg">
+                <span class="text-[10px] font-mono text-expense-blue uppercase block">Pedágios</span>
+                <span class="font-mono text-base font-bold text-white block mt-0.5">R$ 8.940</span>
+                <span class="text-[9px] font-mono text-gray-400">38 praças (Tag)</span>
+              </div>
+
+              <!-- Borracharia / Pneus -->
+              <div class="p-3 bg-asphalt-800 border border-asphalt-700 rounded-lg">
+                <span class="text-[10px] font-mono text-expense-blue uppercase block">Borracharia</span>
+                <span class="font-mono text-base font-bold text-white block mt-0.5">R$ 3.850</span>
+                <span class="text-[9px] font-mono text-gray-400">2 recapagens</span>
+              </div>
+
+              <!-- Maintenance / Mecânica -->
+              <div class="p-3 bg-asphalt-800 border border-asphalt-700 rounded-lg">
+                <span class="text-[10px] font-mono text-expense-blue uppercase block">Manutenção</span>
+                <span class="font-mono text-base font-bold text-white block mt-0.5">R$ 7.200</span>
+                <span class="text-[9px] font-mono text-gray-400">Troca óleo 100k</span>
+              </div>
+
+              <!-- Food & Daily Expenses (Col span 2) -->
+              <div class="col-span-2 p-3 bg-asphalt-800 border border-asphalt-700 rounded-lg flex items-center justify-between">
+                <div>
+                  <span class="text-[10px] font-mono text-expense-blue uppercase block">Alimentação & Pernoite</span>
+                  <span class="font-mono text-base font-bold text-white mt-0.5 block">R$ 4.650,00</span>
+                </div>
+                <span class="text-[10px] font-mono text-gray-400 text-right">Média R$ 150/dia</span>
+              </div>
+
+            </div>
+
+          </div>
+
+          <!-- PINNED BOTTOM ACTION BUTTONS (Large & Thumb-Friendly) -->
+          <div class="px-4 pt-2 pb-2 space-y-2 border-t border-asphalt-700 bg-asphalt-900">
+            <button onclick="switchScreen('log-trip')" data-od-id="btn-log-trip" class="w-full h-12 bg-amber hover:bg-amber-hover active:scale-[0.99] text-black font-display text-base font-bold uppercase tracking-wider rounded-lg flex items-center justify-center gap-2 shadow-amber-glow">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+              Lançar Viagem
+            </button>
+            <button onclick="switchScreen('log-expense')" data-od-id="btn-log-expense" class="w-full h-12 bg-asphalt-800 hover:bg-asphalt-750 border-2 border-expense-blue active:scale-[0.99] text-expense-blue font-display text-base font-bold uppercase tracking-wider rounded-lg flex items-center justify-center gap-2">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+              Lançar Despesa
+            </button>
+          </div>
+
+          <!-- Bottom Tab Navigation -->
+          ${getBottomNav('dashboard')}
+
+        </div>
+      `;
+    }
+
+    // SCREEN 5: LOG TRIP FORM (With Live Calculations)
+    function renderLogTrip() {
+      return `
+        <div class="flex-1 flex flex-col justify-between bg-asphalt-900 text-white">
+          
+          <div class="p-4 space-y-4">
+            
+            <!-- Header -->
+            <div class="flex items-center justify-between border-b border-asphalt-700 pb-3">
+              <div class="flex items-center gap-2">
+                <button onclick="switchScreen('dashboard')" class="text-amber p-1 -ml-1">
+                  <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+                </button>
+                <h2 class="font-display text-xl uppercase tracking-wider text-white font-bold">Lançar Viagem</h2>
+              </div>
+              <span class="text-[10px] font-mono text-gray-400">Rápido 1 mão</span>
+            </div>
+
+            <!-- Form Fields Grid -->
+            <div class="space-y-3">
+              
+              <!-- Date & Invoice Number -->
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="text-[10px] font-mono uppercase text-gray-400 block mb-1">Data</label>
+                  <input type="date" value="2026-07-20" class="w-full h-12 bg-asphalt-800 border border-asphalt-700 rounded px-2.5 text-xs font-mono text-white focus:outline-none focus:border-amber" />
+                </div>
+                <div>
+                  <label class="text-[10px] font-mono uppercase text-gray-400 block mb-1">Nota Fiscal / CT-e</label>
+                  <input type="text" value="NF-e 88.421" class="w-full h-12 bg-asphalt-800 border border-asphalt-700 rounded px-3 text-xs font-mono text-white focus:outline-none focus:border-amber" />
+                </div>
+              </div>
+
+              <!-- Route Origin / Destination -->
+              <div>
+                <label class="text-[10px] font-mono uppercase text-gray-400 block mb-1">Origem (Cidade - UF)</label>
+                <input type="text" value="Rondonópolis - MT" class="w-full h-12 bg-asphalt-800 border border-asphalt-700 rounded px-3 text-sm font-body text-white focus:outline-none focus:border-amber" />
+              </div>
+
+              <div>
+                <label class="text-[10px] font-mono uppercase text-gray-400 block mb-1">Destino (Cidade - UF)</label>
+                <input type="text" value="Porto de Santos - SP" class="w-full h-12 bg-asphalt-800 border border-asphalt-700 rounded px-3 text-sm font-body text-white focus:outline-none focus:border-amber" />
+              </div>
+
+              <!-- Cargo Weight & Tolls -->
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="text-[10px] font-mono uppercase text-gray-400 block mb-1">Peso da Carga</label>
+                  <div class="relative flex items-center">
+                    <input type="number" id="input-cargo" value="37500" class="w-full h-12 bg-asphalt-800 border border-asphalt-700 rounded px-3 text-xs font-mono text-white focus:outline-none focus:border-amber" />
+                    <span class="absolute right-3 font-mono text-[10px] text-gray-400">kg</span>
+                  </div>
+                </div>
+                <div>
+                  <label class="text-[10px] font-mono uppercase text-gray-400 block mb-1">Pedágio Total</label>
+                  <div class="relative flex items-center">
+                    <span class="absolute left-3 font-mono text-[10px] text-gray-400">R$</span>
+                    <input type="number" id="input-tolls" value="840" oninput="updateTripCalc()" class="w-full h-12 bg-asphalt-800 border border-asphalt-700 rounded pl-8 pr-2 text-xs font-mono text-white focus:outline-none focus:border-amber" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Odometers: Starting and Ending KM -->
+              <div class="p-3 bg-asphalt-800 rounded-lg border border-asphalt-700 space-y-2">
+                <span class="text-[10px] font-mono uppercase text-amber font-bold block">Leitura dos Odômetros</span>
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="text-[10px] font-mono text-gray-400 block mb-1">KM Inicial</label>
+                    <input type="number" id="input-start-km" value="124500" oninput="updateTripCalc()" class="w-full h-12 bg-asphalt-750 border border-asphalt-700 rounded px-3 text-sm font-mono font-bold text-white focus:outline-none focus:border-amber" />
+                  </div>
+                  <div>
+                    <label class="text-[10px] font-mono text-gray-400 block mb-1">KM Final</label>
+                    <input type="number" id="input-end-km" value="125820" oninput="updateTripCalc()" class="w-full h-12 bg-asphalt-750 border border-asphalt-700 rounded px-3 text-sm font-mono font-bold text-white focus:outline-none focus:border-amber" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Fuel Liters & Fuel Cost -->
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="text-[10px] font-mono uppercase text-gray-400 block mb-1">Litros Diesel</label>
+                  <div class="relative flex items-center">
+                    <input type="number" id="input-fuel-liters" value="550" oninput="updateTripCalc()" class="w-full h-12 bg-asphalt-800 border border-asphalt-700 rounded px-3 text-xs font-mono text-white focus:outline-none focus:border-amber" />
+                    <span class="absolute right-3 font-mono text-[10px] text-gray-400">L</span>
+                  </div>
+                </div>
+                <div>
+                  <label class="text-[10px] font-mono uppercase text-gray-400 block mb-1">Valor Diesel</label>
+                  <div class="relative flex items-center">
+                    <span class="absolute left-3 font-mono text-[10px] text-gray-400">R$</span>
+                    <input type="number" id="input-fuel-cost" value="3327.50" step="0.50" oninput="updateTripCalc()" class="w-full h-12 bg-asphalt-800 border border-asphalt-700 rounded pl-8 pr-2 text-xs font-mono text-white focus:outline-none focus:border-amber" />
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- LIVE TELEMATICS GAUGE DISPLAY (Recalculated on the fly) -->
+            <div class="p-3.5 bg-black rounded-lg border-2 border-amber/60 shadow-amber-glow space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-mono text-amber uppercase font-bold flex items-center gap-1">
+                  <span class="w-1.5 h-1.5 rounded-full bg-amber animate-pulse"></span> Telemetria Calculada ao Vivo
+                </span>
+                <span class="text-[9px] font-mono text-gray-400">Tacógrafo Virtual</span>
+              </div>
+              <div class="grid grid-cols-3 gap-2 text-center pt-1">
+                <div>
+                  <span class="text-[9px] font-mono text-gray-400 block uppercase">Distância</span>
+                  <span id="calc-dist" class="font-mono text-sm font-bold text-white">1.320 km</span>
+                </div>
+                <div>
+                  <span class="text-[9px] font-mono text-gray-400 block uppercase">Consumo</span>
+                  <span id="calc-km-l" class="font-mono text-sm font-bold text-amber">2,40 km/L</span>
+                </div>
+                <div>
+                  <span class="text-[9px] font-mono text-gray-400 block uppercase">Custo / KM</span>
+                  <span id="calc-cost-km" class="font-mono text-sm font-bold text-emerald-400">R$ 3,16 /km</span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Bottom Action Button -->
+          <div class="p-4 border-t border-asphalt-700 bg-asphalt-900">
+            <button onclick="alert('Viagem salva com sucesso no banco de dados local!'); switchScreen('trips-history');" class="w-full h-14 bg-amber hover:bg-amber-hover text-black font-display text-lg font-bold uppercase tracking-wider rounded-lg shadow-amber-glow flex items-center justify-center gap-2">
+              Salvar Viagem
+            </button>
+          </div>
+
+        </div>
+      `;
+    }
+
+    // SCREEN 6: LOG EXPENSE FORM
+    function renderLogExpense() {
+      return `
+        <div class="flex-1 flex flex-col justify-between bg-asphalt-900 text-white">
+          
+          <div class="p-4 space-y-4">
+            
+            <!-- Header -->
+            <div class="flex items-center justify-between border-b border-asphalt-700 pb-3">
+              <div class="flex items-center gap-2">
+                <button onclick="switchScreen('dashboard')" class="text-amber p-1 -ml-1">
+                  <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+                </button>
+                <h2 class="font-display text-xl uppercase tracking-wider text-white font-bold">Lançar Despesa</h2>
+              </div>
+              <span class="text-[10px] font-mono text-expense-blue font-bold">Saída de Caixa</span>
+            </div>
+
+            <!-- Quick Category Selection Chips (>= 48px Touch Targets) -->
+            <div class="space-y-1.5">
+              <label class="text-[10px] font-mono uppercase text-gray-400 block">Categoria da Despesa</label>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" class="h-12 rounded border-2 border-expense-blue bg-expense-dark text-expense-blue font-mono text-xs font-bold flex items-center justify-center gap-1.5 shadow-blue-glow">
+                  <span>Diesel / Arla</span>
+                </button>
+                <button type="button" class="h-12 rounded border border-asphalt-700 bg-asphalt-800 hover:border-expense-blue text-gray-300 font-mono text-xs flex items-center justify-center gap-1.5">
+                  <span>Borracharia</span>
+                </button>
+                <button type="button" class="h-12 rounded border border-asphalt-700 bg-asphalt-800 hover:border-expense-blue text-gray-300 font-mono text-xs flex items-center justify-center gap-1.5">
+                  <span>Mecânica / Peças</span>
+                </button>
+                <button type="button" class="h-12 rounded border border-asphalt-700 bg-asphalt-800 hover:border-expense-blue text-gray-300 font-mono text-xs flex items-center justify-center gap-1.5">
+                  <span>Alimentação</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Big Currency Input -->
+            <div>
+              <label class="text-[10px] font-mono uppercase text-gray-400 block mb-1">Valor Total Pago</label>
+              <div class="relative flex items-center">
+                <span class="absolute left-3 font-mono text-base text-expense-blue font-bold">R$</span>
+                <input type="number" value="1850.00" step="0.50" class="w-full h-14 bg-asphalt-800 border-2 border-expense-blue rounded pl-10 pr-3 text-2xl font-mono font-bold text-white focus:outline-none" />
+              </div>
+            </div>
+
+            <!-- Date & Supplier / Gas Station -->
+            <div class="space-y-3">
+              <div>
+                <label class="text-[10px] font-mono uppercase text-gray-400 block mb-1">Data do Comprovante</label>
+                <input type="date" value="2026-07-20" class="w-full h-12 bg-asphalt-800 border border-asphalt-700 rounded px-3 text-xs font-mono text-white focus:outline-none focus:border-amber" />
+              </div>
+
+              <div>
+                <label class="text-[10px] font-mono uppercase text-gray-400 block mb-1">Local / Posto / Oficina</label>
+                <input type="text" value="Posto Graal - Rod. Anhanguera km 120" class="w-full h-12 bg-asphalt-800 border border-asphalt-700 rounded px-3 text-sm text-white focus:outline-none focus:border-amber" />
+              </div>
+
+              <!-- Payment Method -->
+              <div>
+                <label class="text-[10px] font-mono uppercase text-gray-400 block mb-1">Forma de Pagamento</label>
+                <select class="w-full h-12 bg-asphalt-800 border border-asphalt-700 rounded px-3 text-xs font-mono text-white focus:outline-none focus:border-amber">
+                  <option selected>Cartão Frete (Pamcard / Repom)</option>
+                  <option>Pix / Transferência</option>
+                  <option>Dinheiro em Espécie</option>
+                  <option>Cartão de Crédito Pessoal</option>
+                </select>
+              </div>
+
+              <!-- Photo / Scan Receipt Simulation -->
+              <div class="p-3 bg-asphalt-800 border border-dashed border-asphalt-700 rounded-lg flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                  <span class="text-xs font-mono text-gray-300">Foto do Cupom Fiscal</span>
+                </div>
+                <span class="text-[10px] font-mono px-2 py-1 rounded bg-asphalt-750 text-amber border border-amber/30">Anexado (1 foto)</span>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Action Button -->
+          <div class="p-4 border-t border-asphalt-700 bg-asphalt-900">
+            <button onclick="alert('Despesa salva no fluxo de caixa!'); switchScreen('expense-history');" class="w-full h-14 bg-expense-blue hover:bg-expense-hover text-black font-display text-lg font-bold uppercase tracking-wider rounded-lg shadow-blue-glow flex items-center justify-center gap-2">
+              Salvar Despesa
+            </button>
+          </div>
+
+        </div>
+      `;
+    }
+
+    // SCREEN 7: TRIP HISTORY LIST
+    function renderTripsHistory() {
+      return `
+        <div class="flex-1 flex flex-col justify-between bg-asphalt-900 text-white">
+          
+          <div class="p-4 space-y-3">
+            
+            <!-- Header -->
+            <div class="flex items-center justify-between border-b border-asphalt-700 pb-3">
+              <div>
+                <h2 class="font-display text-xl uppercase tracking-wider text-white font-bold">Histórico de Viagens</h2>
+                <span class="text-[10px] font-mono text-gray-400">11 viagens &bull; 14.820 km rodados</span>
+              </div>
+              <button onclick="switchScreen('log-trip')" class="h-8 px-2.5 bg-amber text-black font-display text-xs font-bold uppercase rounded flex items-center gap-1">
+                + Nova
+              </button>
+            </div>
+
+            <!-- Month Filter Strip -->
+            <div class="flex items-center gap-2 overflow-x-auto pb-1 text-xs font-mono">
+              <button class="px-2.5 py-1 rounded bg-amber text-black font-bold whitespace-nowrap">Julho 2026</button>
+              <button class="px-2.5 py-1 rounded bg-asphalt-800 text-gray-400 border border-asphalt-700 whitespace-nowrap">Junho 2026</button>
+              <button class="px-2.5 py-1 rounded bg-asphalt-800 text-gray-400 border border-asphalt-700 whitespace-nowrap">Maio 2026</button>
+            </div>
+
+            <!-- Trip Cards List -->
+            <div class="space-y-2.5 pt-1">
+              
+              <!-- Trip Card 1 -->
+              <div onclick="switchScreen('detail-edit')" class="p-3 bg-asphalt-800 hover:bg-asphalt-750 border border-asphalt-700 rounded-lg space-y-2 cursor-pointer transition-all">
+                <div class="flex items-center justify-between">
+                  <span class="text-[10px] font-mono text-gray-400">18 a 20 Jul 2026 &bull; NF 88.421</span>
+                  <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-800">Concluída</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <div>
+                    <p class="font-display text-base uppercase text-white font-bold">Rondonópolis, MT &rarr; Santos, SP</p>
+                    <p class="text-[11px] font-mono text-gray-300">Soja a granel &bull; 37.500 kg</p>
+                  </div>
+                </div>
+                <div class="road-divider-white"></div>
+                <div class="flex items-center justify-between text-xs font-mono">
+                  <span>1.320 km</span>
+                  <span class="text-amber font-bold">2,40 km/L</span>
+                  <span class="text-white font-bold">R$ 4.167,50</span>
+                </div>
+              </div>
+
+              <!-- Trip Card 2 -->
+              <div class="p-3 bg-asphalt-800 hover:bg-asphalt-750 border border-asphalt-700 rounded-lg space-y-2 cursor-pointer transition-all">
+                <div class="flex items-center justify-between">
+                  <span class="text-[10px] font-mono text-gray-400">12 a 14 Jul 2026 &bull; NF 87.910</span>
+                  <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-800">Concluída</span>
+                </div>
+                <div>
+                  <p class="font-display text-base uppercase text-white font-bold">Santos, SP &rarr; Uberlândia, MG</p>
+                  <p class="text-[11px] font-mono text-gray-300">Fertilizante embalado &bull; 32.000 kg</p>
+                </div>
+                <div class="road-divider-white"></div>
+                <div class="flex items-center justify-between text-xs font-mono">
+                  <span>790 km</span>
+                  <span class="text-amber font-bold">2,32 km/L</span>
+                  <span class="text-white font-bold">R$ 2.450,00</span>
+                </div>
+              </div>
+
+              <!-- Trip Card 3 -->
+              <div class="p-3 bg-asphalt-800 hover:bg-asphalt-750 border border-asphalt-700 rounded-lg space-y-2 cursor-pointer transition-all">
+                <div class="flex items-center justify-between">
+                  <span class="text-[10px] font-mono text-gray-400">05 a 08 Jul 2026 &bull; NF 86.304</span>
+                  <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-800">Concluída</span>
+                </div>
+                <div>
+                  <p class="font-display text-base uppercase text-white font-bold">Uberlândia, MG &rarr; Curitiba, PR</p>
+                  <p class="text-[11px] font-mono text-gray-300">Carga Geral &bull; 28.000 kg</p>
+                </div>
+                <div class="road-divider-white"></div>
+                <div class="flex items-center justify-between text-xs font-mono">
+                  <span>940 km</span>
+                  <span class="text-amber font-bold">2,45 km/L</span>
+                  <span class="text-white font-bold">R$ 2.980,00</span>
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+
+          <!-- Bottom Navigation -->
+          ${getBottomNav('trips')}
+
+        </div>
+      `;
+    }
+
+    // SCREEN 8: EXPENSE HISTORY LIST
+    function renderExpenseHistory() {
+      return `
+        <div class="flex-1 flex flex-col justify-between bg-asphalt-900 text-white">
+          
+          <div class="p-4 space-y-3">
+            
+            <!-- Header -->
+            <div class="flex items-center justify-between border-b border-asphalt-700 pb-3">
+              <div>
+                <h2 class="font-display text-xl uppercase tracking-wider text-white font-bold">Histórico de Despesas</h2>
+                <span class="text-[10px] font-mono text-expense-blue font-bold">Total no Mês: R$ 61.986,00</span>
+              </div>
+              <button onclick="switchScreen('log-expense')" class="h-8 px-2.5 bg-expense-blue text-black font-display text-xs font-bold uppercase rounded flex items-center gap-1">
+                + Lançar
+              </button>
+            </div>
+
+            <!-- Category Filter Chips -->
+            <div class="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs font-mono">
+              <button class="px-2.5 py-1 rounded bg-expense-blue text-black font-bold whitespace-nowrap">Todas</button>
+              <button class="px-2.5 py-1 rounded bg-asphalt-800 text-gray-400 border border-asphalt-700 whitespace-nowrap">Diesel</button>
+              <button class="px-2.5 py-1 rounded bg-asphalt-800 text-gray-400 border border-asphalt-700 whitespace-nowrap">Borracharia</button>
+              <button class="px-2.5 py-1 rounded bg-asphalt-800 text-gray-400 border border-asphalt-700 whitespace-nowrap">Oficina</button>
+            </div>
+
+            <!-- Expense List Cards -->
+            <div class="space-y-2 pt-1">
+              
+              <!-- Item 1: Fuel -->
+              <div class="p-3 bg-asphalt-800 border border-asphalt-700 rounded-lg flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <div class="w-8 h-8 rounded bg-asphalt-750 flex items-center justify-center text-expense-blue font-bold">
+                    L
+                  </div>
+                  <div>
+                    <p class="font-mono text-xs font-bold text-white">Posto Graal Anhanguera</p>
+                    <span class="text-[10px] font-mono text-gray-400">Diesel S10 &bull; 300 Litros &bull; 20/07</span>
+                  </div>
+                </div>
+                <span class="font-mono text-sm font-bold text-white">R$ 1.850,00</span>
+              </div>
+
+              <!-- Item 2: Tire Shop -->
+              <div class="p-3 bg-asphalt-800 border border-asphalt-700 rounded-lg flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <div class="w-8 h-8 rounded bg-asphalt-750 flex items-center justify-center text-amber font-bold">
+                    P
+                  </div>
+                  <div>
+                    <p class="font-mono text-xs font-bold text-white">Borracharia do Gaúcho (BR-163)</p>
+                    <span class="text-[10px] font-mono text-gray-400">Recapagem Pneu Tração &bull; 17/07</span>
+                  </div>
+                </div>
+                <span class="font-mono text-sm font-bold text-white">R$ 1.400,00</span>
+              </div>
+
+              <!-- Item 3: Maintenance -->
+              <div class="p-3 bg-asphalt-800 border border-asphalt-700 rounded-lg flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <div class="w-8 h-8 rounded bg-asphalt-750 flex items-center justify-center text-gray-300 font-bold">
+                    M
+                  </div>
+                  <div>
+                    <p class="font-mono text-xs font-bold text-white">Scania Concessionária Campinas</p>
+                    <span class="text-[10px] font-mono text-gray-400">Revisão Filtros e Válvulas &bull; 12/07</span>
+                  </div>
+                </div>
+                <span class="font-mono text-sm font-bold text-white">R$ 3.800,00</span>
+              </div>
+
+              <!-- Item 4: Food -->
+              <div class="p-3 bg-asphalt-800 border border-asphalt-700 rounded-lg flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <div class="w-8 h-8 rounded bg-asphalt-750 flex items-center justify-center text-emerald-400 font-bold">
+                    A
+                  </div>
+                  <div>
+                    <p class="font-mono text-xs font-bold text-white">Restaurante Roda Viva</p>
+                    <span class="text-[10px] font-mono text-gray-400">Almoço + Marmita Pernoite &bull; 10/07</span>
+                  </div>
+                </div>
+                <span class="font-mono text-sm font-bold text-white">R$ 95,00</span>
+              </div>
+
+            </div>
+
+          </div>
+
+          <!-- Bottom Navigation -->
+          ${getBottomNav('expenses')}
+
+        </div>
+      `;
+    }
+
+    // SCREEN 9: TRIP / EXPENSE DETAIL & EDIT
+    function renderDetailEdit() {
+      return `
+        <div class="flex-1 flex flex-col justify-between bg-asphalt-900 text-white">
+          
+          <div class="p-4 space-y-4">
+            
+            <!-- Header -->
+            <div class="flex items-center justify-between border-b border-asphalt-700 pb-3">
+              <div class="flex items-center gap-2">
+                <button onclick="switchScreen('trips-history')" class="text-amber p-1 -ml-1">
+                  <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+                </button>
+                <div>
+                  <h2 class="font-display text-xl uppercase tracking-wider text-white font-bold">Editar Registro #108</h2>
+                  <span class="text-[10px] font-mono text-gray-400">Gravado localmente &bull; Sincronizado</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Pre-filled Fields -->
+            <div class="space-y-3">
+              
+              <div>
+                <label class="text-[10px] font-mono uppercase text-gray-400 block mb-1">Rota da Carga</label>
+                <input type="text" value="Rondonópolis, MT &rarr; Porto de Santos, SP" class="w-full h-12 bg-asphalt-800 border border-asphalt-700 rounded px-3 text-sm text-white focus:outline-none focus:border-amber" />
+              </div>
+
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="text-[10px] font-mono uppercase text-gray-400 block mb-1">Data Saída</label>
+                  <input type="date" value="2026-07-18" class="w-full h-12 bg-asphalt-800 border border-asphalt-700 rounded px-3 text-xs font-mono text-white focus:outline-none focus:border-amber" />
+                </div>
+                <div>
+                  <label class="text-[10px] font-mono uppercase text-gray-400 block mb-1">Data Chegada</label>
+                  <input type="date" value="2026-07-20" class="w-full h-12 bg-asphalt-800 border border-asphalt-700 rounded px-3 text-xs font-mono text-white focus:outline-none focus:border-amber" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="text-[10px] font-mono uppercase text-gray-400 block mb-1">KM Inicial</label>
+                  <input type="number" value="124500" class="w-full h-12 bg-asphalt-800 border border-asphalt-700 rounded px-3 text-xs font-mono text-white" />
+                </div>
+                <div>
+                  <label class="text-[10px] font-mono uppercase text-gray-400 block mb-1">KM Final</label>
+                  <input type="number" value="125820" class="w-full h-12 bg-asphalt-800 border border-asphalt-700 rounded px-3 text-xs font-mono text-white" />
+                </div>
+              </div>
+
+              <!-- Computed Gauge Summary in Edit -->
+              <div class="p-3 bg-black rounded border border-amber/40 flex items-center justify-between text-xs font-mono">
+                <div>
+                  <span class="text-gray-400 block text-[9px]">DISTÂNCIA</span>
+                  <span class="font-bold text-white">1.320 km</span>
+                </div>
+                <div>
+                  <span class="text-gray-400 block text-[9px]">MÉDIA</span>
+                  <span class="font-bold text-amber">2,40 km/L</span>
+                </div>
+                <div>
+                  <span class="text-gray-400 block text-[9px]">CUSTO/KM</span>
+                  <span class="font-bold text-emerald-400">R$ 3,16</span>
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+
+          <!-- Dual Actions: Update or Delete -->
+          <div class="p-4 space-y-2 border-t border-asphalt-700 bg-asphalt-900">
+            <button onclick="alert('Registro atualizado com sucesso!'); switchScreen('trips-history');" class="w-full h-12 bg-amber hover:bg-amber-hover text-black font-display text-base font-bold uppercase tracking-wider rounded-lg shadow-amber-glow">
+              Salvar Alterações
+            </button>
+            <button onclick="if(confirm('Tem certeza que deseja excluir esta viagem?')) { switchScreen('trips-history'); }" class="w-full h-12 bg-asphalt-800 border border-red-500/60 text-red-400 hover:bg-red-950/20 font-display text-sm uppercase tracking-wider rounded-lg flex items-center justify-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              Excluir Viagem do Banco
+            </button>
+          </div>
+
+        </div>
+      `;
+    }
+
+    // SCREEN 10: SETTINGS (CONFIGURAÇÕES)
+    function renderSettings() {
+      return `
+        <div class="flex-1 flex flex-col justify-between bg-asphalt-900 text-white">
+          
+          <div class="p-4 space-y-4">
+            
+            <!-- Header -->
+            <div class="flex items-center justify-between border-b border-asphalt-700 pb-3">
+              <h2 class="font-display text-xl uppercase tracking-wider text-white font-bold">Configurações</h2>
+              <span class="text-[10px] font-mono text-gray-400">v2.4.1 (Build 890)</span>
+            </div>
+
+            <!-- Profile & Truck Telematics Card -->
+            <div class="p-3 bg-asphalt-800 border border-asphalt-700 rounded-lg flex items-center gap-3">
+              <div class="w-12 h-12 rounded-lg bg-amber flex items-center justify-center text-black font-display text-2xl font-bold">
+                CS
+              </div>
+              <div class="flex-1 min-w-0">
+                <p class="font-display text-base uppercase text-white font-bold truncate">Carlos Alberto Silva</p>
+                <p class="text-xs font-mono text-amber">Scania R450 6x2 &bull; BRA2E19</p>
+                <p class="text-[10px] font-mono text-gray-400">RNTRC / ANTT: 59.382.109</p>
+              </div>
+            </div>
+
+            <!-- Hardware & Biometrics Settings -->
+            <div class="space-y-3">
+              <span class="text-[10px] font-mono uppercase text-gray-400 font-bold block">Acesso e Segurança</span>
+              
+              <div class="p-3 bg-asphalt-800 border border-asphalt-700 rounded-lg flex items-center justify-between">
+                <div>
+                  <p class="font-mono text-xs font-bold text-white">Desbloqueio Biométrico</p>
+                  <p class="text-[10px] text-gray-400">Acesso instantâneo por impressão digital</p>
+                </div>
+                <input type="checkbox" checked class="w-5 h-5 accent-amber rounded" />
+              </div>
+
+              <div class="p-3 bg-asphalt-800 border border-asphalt-700 rounded-lg flex items-center justify-between">
+                <div>
+                  <p class="font-mono text-xs font-bold text-white">Modo Sol Forte Automático</p>
+                  <p class="text-[10px] text-gray-400">Aumenta contraste pelo sensor de luz</p>
+                </div>
+                <input type="checkbox" checked class="w-5 h-5 accent-amber rounded" />
+              </div>
+            </div>
+
+            <!-- Reference Parameters -->
+            <div class="space-y-2">
+              <span class="text-[10px] font-mono uppercase text-gray-400 font-bold block">Parâmetros Operacionais</span>
+              
+              <div class="p-3 bg-asphalt-800 border border-asphalt-700 rounded-lg space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-mono text-gray-300">Preço Diesel Referência</span>
+                  <span class="text-xs font-mono text-amber font-bold">R$ 6,05 / L</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-mono text-gray-300">Meta Média Consumo</span>
+                  <span class="text-xs font-mono text-emerald-400 font-bold">2,45 km/L</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Offline Storage & Data Export -->
+            <div class="space-y-2">
+              <span class="text-[10px] font-mono uppercase text-gray-400 font-bold block">Armazenamento Offline</span>
+              <div class="p-3 bg-asphalt-800 border border-asphalt-700 rounded-lg space-y-2">
+                <div class="flex items-center justify-between text-xs font-mono">
+                  <span class="text-gray-300">Viagens em Cache</span>
+                  <span class="text-white font-bold">34 registros (4.2 MB)</span>
+                </div>
+                <button onclick="alert('Relatório CSV exportado para download!');" class="w-full h-10 bg-asphalt-750 border border-asphalt-700 text-xs font-mono text-gray-200 hover:border-amber rounded flex items-center justify-center gap-1.5">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                  Exportar Dados para Planilha Excel (CSV)
+                </button>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Logout Button & Navigation -->
+          <div>
+            <div class="p-4 bg-asphalt-900 border-t border-asphalt-700">
+              <button onclick="switchScreen('login')" class="w-full h-12 bg-asphalt-800 border border-asphalt-700 text-gray-400 hover:text-red-400 hover:border-red-500/40 text-xs font-mono font-bold uppercase rounded">
+                Sair da Conta (Logout)
+              </button>
+            </div>
+            ${getBottomNav('settings')}
+          </div>
+
+        </div>
+      `;
+    }
+
+    // Render Function for Current Active Screen
+    function renderActiveScreen() {
+      const container = document.getElementById('phone-screen-content');
+      if (!container) return;
+
+      switch(currentScreen) {
+        case 'design-system':
+          container.innerHTML = renderDesignSystem();
+          break;
+        case 'login':
+          container.innerHTML = renderLogin();
+          break;
+        case 'biometrics':
+          container.innerHTML = renderBiometrics();
+          break;
+        case 'dashboard':
+          container.innerHTML = renderDashboard();
+          break;
+        case 'log-trip':
+          container.innerHTML = renderLogTrip();
+          break;
+        case 'log-expense':
+          container.innerHTML = renderLogExpense();
+          break;
+        case 'trips-history':
+          container.innerHTML = renderTripsHistory();
+          break;
+        case 'expense-history':
+          container.innerHTML = renderExpenseHistory();
+          break;
+        case 'detail-edit':
+          container.innerHTML = renderDetailEdit();
+          break;
+        case 'settings':
+          container.innerHTML = renderSettings();
+          break;
+        default:
+          container.innerHTML = renderDashboard();
+      }
+    }
+
+    // Render Function for Gallery View (Shows all 10 screens side-by-side)
+    function renderGalleryGrid() {
+      const grid = document.getElementById('all-screens-grid');
+      if (!grid) return;
+
+      const screenConfigs = [
+        { id: 'design-system', title: '1. Design System', render: renderDesignSystem },
+        { id: 'login', title: '2. Login & Criar Conta', render: renderLogin },
+        { id: 'biometrics', title: '3. Desbloqueio Biométrico', render: renderBiometrics },
+        { id: 'dashboard', title: '4. Dashboard / Relatório Mensal ⭐', render: renderDashboard },
+        { id: 'log-trip', title: '5. Lançar Viagem', render: renderLogTrip },
+        { id: 'log-expense', title: '6. Lançar Despesa', render: renderLogExpense },
+        { id: 'trips-history', title: '7. Histórico de Viagens', render: renderTripsHistory },
+        { id: 'expense-history', title: '8. Histórico de Despesas', render: renderExpenseHistory },
+        { id: 'detail-edit', title: '9. Detalhe & Edição', render: renderDetailEdit },
+        { id: 'settings', title: '10. Configurações & Veículo', render: renderSettings }
+      ];
+
+      grid.innerHTML = screenConfigs.map(item => `
+        <div class="flex flex-col items-center">
+          <div class="mb-2 text-center">
+            <span class="font-display uppercase text-sm font-bold text-gray-200">${item.title}</span>
+          </div>
+          <div class="w-[360px] h-[780px] bg-black rounded-[42px] p-2.5 shadow-2xl ring-1 ring-asphalt-700 border-4 border-[#252528] relative overflow-hidden flex flex-col">
+            <div class="w-full h-full bg-asphalt-900 rounded-[32px] flex flex-col overflow-hidden border border-asphalt-700/50">
+              <!-- Mini status bar -->
+              <div class="h-6 w-full bg-asphalt-900 px-4 flex items-center justify-between text-[10px] font-mono text-gray-400 select-none shrink-0">
+                <span class="font-bold text-gray-300">09:41</span>
+                <div class="w-2.5 h-2.5 rounded-full bg-black border border-asphalt-700"></div>
+                <span>5G 84%</span>
+              </div>
+              <!-- Content -->
+              <div class="flex-1 overflow-y-auto mobile-scroll relative flex flex-col">
+                ${item.render()}
+              </div>
+              <!-- Bottom gesture pill -->
+              <div class="h-3 w-full bg-asphalt-900 flex items-center justify-center shrink-0">
+                <div class="w-24 h-1 bg-gray-600 rounded-full"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Auto load on start
+    window.addEventListener('DOMContentLoaded', () => {
+      renderActiveScreen();
+    });
+  </script>
+</body>
+</html>
